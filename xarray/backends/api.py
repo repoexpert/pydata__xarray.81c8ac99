@@ -738,7 +738,6 @@ def open_mfdataset(
     coords="different",
     combine="by_coords",
     parallel=False,
-    join="outer",
     attrs_file=None,
     **kwargs,
 ):
@@ -836,19 +835,6 @@ def open_mfdataset(
     parallel : bool, optional
         If True, the open and preprocess steps of this function will be
         performed in parallel using ``dask.delayed``. Default is False.
-    join : {"outer", "inner", "left", "right", "exact, "override"}, optional
-        String indicating how to combine differing indexes
-        (excluding concat_dim) in objects
-
-        - "outer": use the union of object indexes
-        - "inner": use the intersection of object indexes
-        - "left": use indexes from the first object with each dimension
-        - "right": use indexes from the last object with each dimension
-        - "exact": instead of aligning, raise `ValueError` when indexes to be
-          aligned are not equal
-        - "override": if indexes are of same size, rewrite indexes to be
-          those of the first object with that dimension. Indexes for the same
-          dimension must have the same size in all objects.
     attrs_file : str or pathlib.Path, optional
         Path of the file used to read global attributes from.
         By default global attributes are read from the first file provided,
@@ -939,7 +925,6 @@ def open_mfdataset(
                 data_vars=data_vars,
                 coords=coords,
                 ids=ids,
-                join=join,
                 combine_attrs="drop",
             )
         elif combine == "by_coords":
@@ -950,7 +935,6 @@ def open_mfdataset(
                 compat=compat,
                 data_vars=data_vars,
                 coords=coords,
-                join=join,
                 combine_attrs="drop",
             )
         else:

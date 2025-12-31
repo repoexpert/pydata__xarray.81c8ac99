@@ -154,7 +154,6 @@ def _combine_nd(
     coords="different",
     compat="no_conflicts",
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="drop",
 ):
     """
@@ -202,7 +201,6 @@ def _combine_nd(
             coords=coords,
             compat=compat,
             fill_value=fill_value,
-            join=join,
             combine_attrs=combine_attrs,
         )
     (combined_ds,) = combined_ids.values()
@@ -216,7 +214,6 @@ def _combine_all_along_first_dim(
     coords,
     compat,
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="drop",
 ):
 
@@ -232,7 +229,7 @@ def _combine_all_along_first_dim(
         combined_ids = dict(sorted(group))
         datasets = combined_ids.values()
         new_combined_ids[new_id] = _combine_1d(
-            datasets, dim, compat, data_vars, coords, fill_value, join, combine_attrs
+            datasets, dim, compat, data_vars, coords, fill_value, combine_attrs
         )
     return new_combined_ids
 
@@ -244,7 +241,6 @@ def _combine_1d(
     data_vars="all",
     coords="different",
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="drop",
 ):
     """
@@ -261,7 +257,6 @@ def _combine_1d(
                 coords=coords,
                 compat=compat,
                 fill_value=fill_value,
-                join=join,
                 combine_attrs=combine_attrs,
             )
         except ValueError as err:
@@ -280,7 +275,6 @@ def _combine_1d(
             datasets,
             compat=compat,
             fill_value=fill_value,
-            join=join,
             combine_attrs=combine_attrs,
         )
 
@@ -300,7 +294,6 @@ def _nested_combine(
     coords,
     ids,
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="drop",
 ):
 
@@ -328,7 +321,6 @@ def _nested_combine(
         data_vars=data_vars,
         coords=coords,
         fill_value=fill_value,
-        join=join,
         combine_attrs=combine_attrs,
     )
     return combined
@@ -341,7 +333,6 @@ def combine_nested(
     data_vars="all",
     coords="different",
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="drop",
 ):
     """
@@ -399,19 +390,6 @@ def combine_nested(
         Value to use for newly missing values. If a dict-like, maps
         variable names to fill values. Use a data array's name to
         refer to its values.
-    join : {"outer", "inner", "left", "right", "exact"}, optional
-        String indicating how to combine differing indexes
-        (excluding concat_dim) in objects
-
-        - "outer": use the union of object indexes
-        - "inner": use the intersection of object indexes
-        - "left": use indexes from the first object with each dimension
-        - "right": use indexes from the last object with each dimension
-        - "exact": instead of aligning, raise `ValueError` when indexes to be
-          aligned are not equal
-        - "override": if indexes are of same size, rewrite indexes to be
-          those of the first object with that dimension. Indexes for the same
-          dimension must have the same size in all objects.
     combine_attrs : {"drop", "identical", "no_conflicts", "override"}, \
                     default: "drop"
         String indicating how to combine attrs of the objects being merged:
@@ -531,7 +509,6 @@ def combine_nested(
         coords=coords,
         ids=False,
         fill_value=fill_value,
-        join=join,
         combine_attrs=combine_attrs,
     )
 
@@ -546,7 +523,6 @@ def combine_by_coords(
     data_vars="all",
     coords="different",
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="no_conflicts",
 ):
     """
@@ -612,19 +588,6 @@ def combine_by_coords(
         variable names to fill values. Use a data array's name to
         refer to its values. If None, raises a ValueError if
         the passed Datasets do not create a complete hypercube.
-    join : {"outer", "inner", "left", "right", "exact"}, optional
-        String indicating how to combine differing indexes
-        (excluding concat_dim) in objects
-
-        - "outer": use the union of object indexes
-        - "inner": use the intersection of object indexes
-        - "left": use indexes from the first object with each dimension
-        - "right": use indexes from the last object with each dimension
-        - "exact": instead of aligning, raise `ValueError` when indexes to be
-          aligned are not equal
-        - "override": if indexes are of same size, rewrite indexes to be
-          those of the first object with that dimension. Indexes for the same
-          dimension must have the same size in all objects.
     combine_attrs : {"drop", "identical", "no_conflicts", "override"}, \
                     default: "drop"
         String indicating how to combine attrs of the objects being merged:
@@ -777,7 +740,6 @@ def combine_by_coords(
             coords=coords,
             compat=compat,
             fill_value=fill_value,
-            join=join,
             combine_attrs=combine_attrs,
         )
 
@@ -795,6 +757,5 @@ def combine_by_coords(
         concatenated_grouped_by_data_vars,
         compat=compat,
         fill_value=fill_value,
-        join=join,
         combine_attrs=combine_attrs,
     )

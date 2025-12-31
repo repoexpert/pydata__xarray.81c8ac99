@@ -653,17 +653,7 @@ def merge(
           of all non-null values.
         - "override": skip comparing and pick variable from first dataset
     join : {"outer", "inner", "left", "right", "exact"}, optional
-        String indicating how to combine differing indexes in objects.
-
-        - "outer": use the union of object indexes
-        - "inner": use the intersection of object indexes
-        - "left": use indexes from the first object with each dimension
-        - "right": use indexes from the last object with each dimension
-        - "exact": instead of aligning, raise `ValueError` when indexes to be
-          aligned are not equal
-        - "override": if indexes are of same size, rewrite indexes to be
-          those of the first object with that dimension. Indexes for the same
-          dimension must have the same size in all objects.
+        How to combine objects with different indexes.
     fill_value : scalar or dict-like, optional
         Value to use for newly missing values. If a dict-like, maps
         variable names to fill values. Use a data array's name to

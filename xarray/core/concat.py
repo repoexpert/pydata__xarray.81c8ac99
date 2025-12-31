@@ -34,7 +34,6 @@ def concat(
     compat: str = "equals",
     positions: Optional[Iterable[int]] = None,
     fill_value: object = dtypes.NA,
-    join: str = "outer",
     combine_attrs: str = "override",
 ) -> "Dataset":
     ...
@@ -49,7 +48,6 @@ def concat(
     compat: str = "equals",
     positions: Optional[Iterable[int]] = None,
     fill_value: object = dtypes.NA,
-    join: str = "outer",
     combine_attrs: str = "override",
 ) -> "DataArray":
     ...
@@ -63,7 +61,6 @@ def concat(
     compat="equals",
     positions=None,
     fill_value=dtypes.NA,
-    join="outer",
     combine_attrs="override",
 ):
     """Concatenate xarray objects along a new or existing dimension.
@@ -107,7 +104,7 @@ def concat(
           * "all": All coordinate variables will be concatenated, except
             those corresponding to other dimensions.
           * list of str: The listed coordinate variables will be concatenated,
-            in addition to the "minimal" coordinates.
+            in addition the "minimal" coordinates.
     compat : {"identical", "equals", "broadcast_equals", "no_conflicts", "override"}, optional
         String indicating how to compare non-concatenated variables of the same name for
         potential conflicts. This is passed down to merge.
@@ -129,19 +126,6 @@ def concat(
         Value to use for newly missing values. If a dict-like, maps
         variable names to fill values. Use a data array's name to
         refer to its values.
-    join : {"outer", "inner", "left", "right", "exact"}, optional
-        String indicating how to combine differing indexes
-        (excluding dim) in objects
-
-        - "outer": use the union of object indexes
-        - "inner": use the intersection of object indexes
-        - "left": use indexes from the first object with each dimension
-        - "right": use indexes from the last object with each dimension
-        - "exact": instead of aligning, raise `ValueError` when indexes to be
-          aligned are not equal
-        - "override": if indexes are of same size, rewrite indexes to be
-          those of the first object with that dimension. Indexes for the same
-          dimension must have the same size in all objects.
     combine_attrs : {"drop", "identical", "no_conflicts", "override"}, \
                     default: "override"
         String indicating how to combine attrs of the objects being merged:
@@ -208,7 +192,7 @@ def concat(
       * y        (y) int64 10 20 30
       * new_dim  (new_dim) int64 -90 -100
     """
-    # TODO: add ignore_index arguments copied from pandas.concat
+    # TODO: add join and ignore_index arguments copied from pandas.concat
     # TODO: support concatenating scalar coordinates even if the concatenated
     # dimension already exists
     from .dataarray import DataArray
@@ -235,7 +219,7 @@ def concat(
             "objects, got %s" % type(first_obj)
         )
     return f(
-        objs, dim, data_vars, coords, compat, positions, fill_value, join, combine_attrs
+        objs, dim, data_vars, coords, compat, positions, fill_value, combine_attrs
     )
 
 
@@ -415,7 +399,6 @@ def _dataset_concat(
     compat: str,
     positions: Optional[Iterable[int]],
     fill_value: object = dtypes.NA,
-    join: str = "outer",
     combine_attrs: str = "override",
 ) -> "Dataset":
     """
@@ -427,7 +410,7 @@ def _dataset_concat(
     # Make sure we're working on a copy (we'll be loading variables)
     datasets = [ds.copy() for ds in datasets]
     datasets = list(
-        align(*datasets, join=join, copy=False, exclude=[dim], fill_value=fill_value)
+        align(*datasets, join="outer", copy=False, exclude=[dim], fill_value=fill_value)
     )
 
     dim_coords, dims_sizes, coord_names, data_names = _parse_datasets(datasets)
@@ -540,7 +523,6 @@ def _dataarray_concat(
     compat: str,
     positions: Optional[Iterable[int]],
     fill_value: object = dtypes.NA,
-    join: str = "outer",
     combine_attrs: str = "override",
 ) -> "DataArray":
     arrays = list(arrays)
@@ -569,7 +551,6 @@ def _dataarray_concat(
         compat,
         positions,
         fill_value=fill_value,
-        join=join,
         combine_attrs="drop",
     )
 
