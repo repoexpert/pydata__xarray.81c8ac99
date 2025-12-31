@@ -443,8 +443,8 @@ class GroupBy(SupportsArithmetic):
         else:
             first_items = s.groupby(grouper).first()
             _apply_loffset(grouper, first_items)
-        full_index = first_items.index
         if first_items.isnull().any():
+            full_index = first_items.index
             first_items = first_items.dropna()
         return full_index, first_items
 
