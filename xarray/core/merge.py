@@ -449,9 +449,7 @@ def merge_coords(
     """
     _assert_compat_valid(compat)
     coerced = coerce_pandas_values(objects)
-    aligned = deep_align(
-        coerced, join=join, copy=False, indexes=indexes, fill_value=fill_value
-    )
+    aligned = deep_align(coerced, join=join, copy=False, indexes=indexes)
     collected = collect_variables_and_indexes(aligned)
     prioritized = _get_priority_vars_and_indexes(aligned, priority_arg, compat=compat)
     variables, out_indexes = merge_collected(collected, prioritized, compat=compat)
@@ -588,9 +586,7 @@ def merge_core(
     _assert_compat_valid(compat)
 
     coerced = coerce_pandas_values(objects)
-    aligned = deep_align(
-        coerced, join=join, copy=False, indexes=indexes, fill_value=fill_value
-    )
+    aligned = deep_align(coerced, join=join, copy=False, indexes=indexes)
     collected = collect_variables_and_indexes(aligned)
 
     prioritized = _get_priority_vars_and_indexes(aligned, priority_arg, compat=compat)
