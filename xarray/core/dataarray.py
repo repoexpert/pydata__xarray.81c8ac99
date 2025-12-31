@@ -138,28 +138,12 @@ def _infer_coords_and_dims(
             var.dims = (dim,)
             new_coords[dim] = var.to_index_variable()
 
-    sizes = dict(zip(dims, shape))
     for k, v in new_coords.items():
         if any(d not in dims for d in v.dims):
             raise ValueError(
                 "coordinate %s has dimensions %s, but these "
                 "are not a subset of the DataArray "
                 "dimensions %s" % (k, v.dims, dims)
-            )
-
-        for d, s in zip(v.dims, v.shape):
-            if s != sizes[d]:
-                raise ValueError(
-                    "conflicting sizes for dimension %r: "
-                    "length %s on the data but length %s on "
-                    "coordinate %r" % (d, sizes[d], s, k)
-                )
-
-        if k in sizes and v.shape != (sizes[k],):
-            raise ValueError(
-                "coordinate %r is a DataArray dimension, but "
-                "it has shape %r rather than expected shape %r "
-                "matching the dimension size" % (k, v.shape, (sizes[k],))
             )
 
     assert_unique_multiindex_level_names(new_coords)
