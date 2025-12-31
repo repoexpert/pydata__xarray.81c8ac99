@@ -348,10 +348,9 @@ class Variable(
 
     @property
     def _in_memory(self):
-        return isinstance(self._data, (np.ndarray, np.number, PandasIndexAdapter)) or (
-            isinstance(self._data, indexing.MemoryCachedArray)
-            and isinstance(self._data.array, indexing.NumpyIndexingAdapter)
-        )
+        return (isinstance(self._data, (np.ndarray, np.number, PandasIndexAdapter)) or
+                (isinstance(self._data, indexing.MemoryCachedArray) and
+                 isinstance(self._data.array, np.ndarray)))
 
     @property
     def data(self):
@@ -651,8 +650,9 @@ class Variable(
                 if len(k.dims) > 1:
                     return self._broadcast_indexes_vectorized(key)
                 dims.append(k.dims[0])
-            elif not isinstance(k, integer_types):
+            if not isinstance(k, integer_types):
                 dims.append(d)
+
         if len(set(dims)) == len(dims):
             return self._broadcast_indexes_outer(key)
 
@@ -1519,7 +1519,7 @@ class Variable(
         along each new dimension will be in contiguous (C) order.
 
         Parameters
-        ----------
+----------
         dimensions : mapping of hashable to tuple of hashable
             Mapping of form new_name=(dim1, dim2, ...) describing the
             names of new dimensions, and the existing dimensions that

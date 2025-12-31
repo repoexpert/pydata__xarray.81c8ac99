@@ -549,8 +549,6 @@ class LazilyOuterIndexedArray(ExplicitlyIndexedNDArrayMixin):
                 full_key.append(_index_indexer_1d(k, next(iter_new_key), size))
         full_key = tuple(full_key)
 
-        if all(isinstance(k, integer_types + (slice,)) for k in full_key):
-            return BasicIndexer(full_key)
         return OuterIndexer(full_key)
 
     @property
@@ -656,7 +654,7 @@ class CopyOnWriteArray(ExplicitlyIndexedNDArrayMixin):
 
     def _ensure_copied(self):
         if not self._copied:
-            self.array = as_indexable(np.array(self.array))
+            self.array = np.array(self.array)
             self._copied = True
 
     def __array__(self, dtype=None):
@@ -686,8 +684,8 @@ class MemoryCachedArray(ExplicitlyIndexedNDArrayMixin):
         self.array = _wrap_numpy_scalars(as_indexable(array))
 
     def _ensure_cached(self):
-        if not isinstance(self.array, NumpyIndexingAdapter):
-            self.array = NumpyIndexingAdapter(np.asarray(self.array))
+        if not isinstance(self.array, np.ndarray):
+            self.array = np.asarray(self.array)
 
     def __array__(self, dtype=None):
         self._ensure_cached()
@@ -1334,8 +1332,8 @@ class DaskIndexingAdapter(ExplicitlyIndexedNDArrayMixin):
     __slots__ = ("array",)
 
     def __init__(self, array):
-        """This adapter is created in Variable.__getitem__ in
-        Variable._broadcast_indexes.
+        """ This adapter is usually called in Variable.__getitem__ with
+        array=Variable._broadcast_indexes
         """
         self.array = array
 
