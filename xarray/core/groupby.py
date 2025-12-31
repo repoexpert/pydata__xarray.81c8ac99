@@ -296,7 +296,6 @@ class GroupBy(SupportsArithmetic):
             coordinates.
         cut_kwargs : dict, optional
             Extra keyword arguments to pass to `pandas.cut`
-
         """
         if cut_kwargs is None:
             cut_kwargs = {}
@@ -342,7 +341,6 @@ class GroupBy(SupportsArithmetic):
             binned = pd.cut(group.values, bins, **cut_kwargs)
             new_dim_name = group.name + "_bins"
             group = DataArray(binned, group.coords, name=new_dim_name)
-            full_index = binned.categories
 
         if grouper is not None:
             index = safe_cast_to_index(group)
