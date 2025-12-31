@@ -381,9 +381,15 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
     def _calc_assign_results(
         self: C, kwargs: Mapping[Hashable, Union[T, Callable[[C], T]]]
     ) -> Dict[Hashable, T]:
-        return {k: v(self) if callable(v) else v for k, v in kwargs.items()}
+        results = dict()
+        for k, v in kwargs.items():
+            if callable(v):
+                results[k] = v(self)
+            else:
+                results[k] = v
+        return results
 
-    def assign_coords(self, coords=None, **coords_kwargs):
+    def assign_coords(self, **kwargs):
         """Assign new coordinates to this object.
 
         Returns a new object with all the original data in addition to the new
@@ -391,19 +397,11 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
 
         Parameters
         ----------
-        coords : dict, optional
-            A dict where the keys are the names of the coordinates
-            with the new values to assign. If the values are callable, they are
-            computed on this object and assigned to new coordinate variables.
-            If the values are not callable, (e.g. a ``DataArray``, scalar, or
-            array), they are simply assigned. A new coordinate can also be
-            defined and attached to an existing dimension using a tuple with
-            the first element the dimension name and the second element the
-            values for this new coordinate.
-
-        **coords_kwargs : optional
-            The keyword arguments form of ``coords``.
-            One of ``coords`` or ``coords_kwargs`` must be provided.
+        kwargs : keyword, value pairs
+            keywords are the variables names. If the values are callable, they
+            are computed on this object and assigned to new coordinate
+            variables. If the values are not callable, (e.g. a DataArray,
+            scalar, or array), they are simply assigned.
 
         Returns
         -------
@@ -413,6 +411,7 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
 
         Examples
         --------
+
         Convert longitude coordinates from 0-359 to -180-179:
 
         >>> da = xr.DataArray(
@@ -431,32 +430,10 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         Coordinates:
           * lon      (lon) int64 -2 -1 0 1
 
-        The function also accepts dictionary arguments:
-
-        >>> da.assign_coords({"lon": (((da.lon + 180) % 360) - 180)})
-        <xarray.DataArray (lon: 4)>
-        array([0.5488135 , 0.71518937, 0.60276338, 0.54488318])
-        Coordinates:
-          * lon      (lon) int64 -2 -1 0 1
-
-        New coordinate can also be attached to an existing dimension:
-
-        >>> lon_2 = np.array([300, 289, 0, 1])
-        >>> da.assign_coords(lon_2=("lon", lon_2))
-        <xarray.DataArray (lon: 4)>
-        array([0.5488135 , 0.71518937, 0.60276338, 0.54488318])
-        Coordinates:
-          * lon      (lon) int64 358 359 0 1
-            lon_2    (lon) int64 300 289 0 1
-
-        Note that the same result can also be obtained with a dict e.g.
-
-        >>> _ = da.assign_coords({"lon_2": ("lon", lon_2)})
-
         Notes
         -----
-        Since ``coords_kwargs`` is a dictionary, the order of your arguments
-        may not be preserved, and so the order of the new variables is not well
+        Since ``kwargs`` is a dictionary, the order of your arguments may not
+        be preserved, and so the order of the new variables is not well
         defined. Assigning multiple variables within the same ``assign_coords``
         is possible, but you cannot reference other variables created within
         the same ``assign_coords`` call.
@@ -466,9 +443,8 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         Dataset.assign
         Dataset.swap_dims
         """
-        coords_kwargs = either_dict_or_kwargs(coords, coords_kwargs, "assign_coords")
         data = self.copy(deep=False)
-        results = self._calc_assign_results(coords_kwargs)
+        results = self._calc_assign_results(kwargs)
         data.coords.update(results)
         return data
 

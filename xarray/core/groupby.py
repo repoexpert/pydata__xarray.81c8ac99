@@ -13,14 +13,7 @@ from .formatting import format_array_flat
 from .indexes import propagate_indexes
 from .options import _get_keep_attrs
 from .pycompat import integer_types
-from .utils import (
-    either_dict_or_kwargs,
-    hashable,
-    is_scalar,
-    maybe_wrap_array,
-    peek_at,
-    safe_cast_to_index,
-)
+from .utils import hashable, maybe_wrap_array, peek_at, safe_cast_to_index
 from .variable import IndexVariable, Variable, as_variable
 
 
@@ -695,7 +688,7 @@ class GroupBy(SupportsArithmetic):
         """Return the last element of each group along the group dimension"""
         return self._first_or_last(duck_array_ops.last, skipna, keep_attrs)
 
-    def assign_coords(self, coords=None, **coords_kwargs):
+    def assign_coords(self, **kwargs):
         """Assign coordinates by group.
 
         See also
@@ -703,8 +696,7 @@ class GroupBy(SupportsArithmetic):
         Dataset.assign_coords
         Dataset.swap_dims
         """
-        coords_kwargs = either_dict_or_kwargs(coords, coords_kwargs, "assign_coords")
-        return self.map(lambda ds: ds.assign_coords(**coords_kwargs))
+        return self.apply(lambda ds: ds.assign_coords(**kwargs))
 
 
 def _maybe_reorder(xarray_obj, dim, positions):
