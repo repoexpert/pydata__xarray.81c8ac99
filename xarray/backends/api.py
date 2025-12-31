@@ -26,7 +26,7 @@ from ..core.combine import (
 )
 from ..core.dataarray import DataArray
 from ..core.dataset import Dataset, _get_chunk, _maybe_chunk
-from ..core.utils import close_on_error, is_grib_path, is_remote_uri, read_magic_number
+from ..core.utils import close_on_error, is_remote_uri, read_magic_number
 from .common import AbstractDataStore, ArrayWriter
 from .locks import _get_scheduler
 
@@ -52,69 +52,37 @@ ENGINES = {
 }
 
 
-def _get_default_engine_remote_uri():
-    try:
-        import netCDF4  # noqa: F401
-
-        engine = "netcdf4"
-    except ImportError:  # pragma: no cover
+def _get_default_engine(path, allow_remote=False):
+    if allow_remote and is_remote_uri(path):  # pragma: no cover
         try:
-            import pydap  # noqa: F401
+            import netCDF4  # noqa: F401
 
-            engine = "pydap"
+            engine = "netcdf4"
         except ImportError:
-            raise ValueError(
-                "netCDF4 or pydap is required for accessing "
-                "remote datasets via OPeNDAP"
-            )
-    return engine
+            try:
+                import pydap  # noqa: F401
 
-
-def _get_default_engine_grib():
-    msgs = []
-    try:
-        import Nio  # noqa: F401
-
-        msgs += ["set engine='pynio' to access GRIB files with PyNIO"]
-    except ImportError:  # pragma: no cover
-        pass
-    try:
-        import cfgrib  # noqa: F401
-
-        msgs += ["set engine='cfgrib' to access GRIB files with cfgrib"]
-    except ImportError:  # pragma: no cover
-        pass
-    if msgs:
-        raise ValueError(" or\n".join(msgs))
+                engine = "pydap"
+            except ImportError:
+                raise ValueError(
+                    "netCDF4 or pydap is required for accessing "
+                    "remote datasets via OPeNDAP"
+                )
     else:
-        raise ValueError("PyNIO or cfgrib is required for accessing GRIB files")
-
-
-def _get_default_engine_gz():
-    try:
-        import scipy  # noqa: F401
-
-        engine = "scipy"
-    except ImportError:  # pragma: no cover
-        raise ValueError("scipy is required for accessing .gz files")
-    return engine
-
-
-def _get_default_engine_netcdf():
-    try:
-        import netCDF4  # noqa: F401
-
-        engine = "netcdf4"
-    except ImportError:  # pragma: no cover
         try:
-            import scipy.io.netcdf  # noqa: F401
+            import netCDF4  # noqa: F401
 
-            engine = "scipy"
-        except ImportError:
-            raise ValueError(
-                "cannot read or write netCDF files without "
-                "netCDF4-python or scipy installed"
-            )
+            engine = "netcdf4"
+        except ImportError:  # pragma: no cover
+            try:
+                import scipy.io.netcdf  # noqa: F401
+
+                engine = "scipy"
+            except ImportError:
+                raise ValueError(
+                    "cannot read or write netCDF files without "
+                    "netCDF4-python or scipy installed"
+                )
     return engine
 
 
@@ -131,18 +99,6 @@ def _get_engine_from_magic_number(filename_or_obj):
             f"{magic_number} is not the signature of any supported file format "
             "did you mean to pass a string for a path instead?"
         )
-    return engine
-
-
-def _get_default_engine(path: str, allow_remote: bool = False):
-    if allow_remote and is_remote_uri(path):
-        engine = _get_default_engine_remote_uri()
-    elif is_grib_path(path):
-        engine = _get_default_engine_grib()
-    elif path.endswith(".gz"):
-        engine = _get_default_engine_gz()
-    else:
-        engine = _get_default_engine_netcdf()
     return engine
 
 
@@ -530,6 +486,14 @@ def open_dataset(
     if isinstance(filename_or_obj, AbstractDataStore):
         store = filename_or_obj
     else:
+        if filename_or_obj.endswith(".gz"):
+            if engine is not None and engine != "scipy":
+                raise ValueError(
+                    "can only read gzipped netCDF files with "
+                    "default engine or engine='scipy'"
+                )
+            else:
+                engine = "scipy"
         if engine is None:
             engine = _autodetect_engine(filename_or_obj)
 
