@@ -134,14 +134,7 @@ def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
     elif isinstance(obj, (set, dict)):
         raise TypeError("variable {!r} has invalid type {!r}".format(name, type(obj)))
     elif name is not None:
-        data = as_compatible_data(obj)
-        if data.ndim != 1:
-            raise MissingDimensionsError(
-                "cannot set variable %r with %r-dimensional data "
-                "without explicit dimension names. Pass a tuple of "
-                "(dims, data) instead." % (name, data.ndim)
-            )
-        obj = Variable(name, data, fastpath=True)
+        obj = Variable(name, obj)
     else:
         raise TypeError(
             "unable to convert object into a variable without an "
@@ -151,11 +144,10 @@ def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
     if name is not None and name in obj.dims:
         # convert the Variable into an Index
         if obj.ndim != 1:
-            raise MissingDimensionsError(
-                "%r has more than 1-dimension and the same name as one of its "
-                "dimensions %r. xarray disallows such variables because they "
-                "conflict with the coordinates used to label "
-                "dimensions." % (name, obj.dims)
+            raise ValueError(
+                "the variable %r has the same name as one of its "
+                "dimensions %r, but it is not 1-dimensional and "
+                "thus it is not a valid index" % (name, obj.dims)
             )
         obj = obj.to_index_variable()
 
