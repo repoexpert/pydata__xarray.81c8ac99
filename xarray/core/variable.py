@@ -5,7 +5,6 @@ import numbers
 import warnings
 from collections import defaultdict
 from datetime import timedelta
-from distutils.version import LooseVersion
 from typing import (
     Any,
     Dict,
@@ -1043,7 +1042,6 @@ class Variable(
         -------
         chunked : xarray.Variable
         """
-        import dask
         import dask.array as da
 
         if chunks is None:
@@ -1073,19 +1071,7 @@ class Variable(
                 data = indexing.ImplicitToExplicitIndexingAdapter(
                     data, indexing.OuterIndexer
                 )
-                if LooseVersion(dask.__version__) < "2.0.0":
-                    kwargs = {}
-                else:
-                    # All of our lazily loaded backend array classes should use NumPy
-                    # array operations.
-                    kwargs = {"meta": np.ndarray}
-            else:
-                kwargs = {}
-
-            if utils.is_dict_like(chunks):
-                chunks = tuple(chunks.get(n, s) for n, s in enumerate(self.shape))
-
-            data = da.from_array(data, chunks, name=name, lock=lock, **kwargs)
+            data = da.from_array(data, chunks, name=name, lock=lock)
 
         return type(self)(self.dims, data, self._attrs, self._encoding, fastpath=True)
 
