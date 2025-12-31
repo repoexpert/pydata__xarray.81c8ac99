@@ -410,7 +410,7 @@ def unindexed_dims_repr(dims, coords):
     unindexed_dims = [d for d in dims if d not in coords]
     if unindexed_dims:
         dims_str = ", ".join(f"{d}" for d in unindexed_dims)
-        return "Dimensions without coordinates: " + dims_str
+        return "Unindexed dimensions:\n" + " " * 4 + dims_str
     else:
         return None
 
@@ -501,8 +501,7 @@ def dataset_repr(ds):
     dims_start = pretty_print("Dimensions:", col_width)
     summary.append("{}({})".format(dims_start, dim_summary(ds)))
 
-    if ds.coords:
-        summary.append(coords_repr(ds.coords, col_width=col_width))
+    summary.append(coords_repr(ds.coords, col_width=col_width))
 
     unindexed_dims_str = unindexed_dims_repr(ds.dims, ds.coords)
     if unindexed_dims_str:
