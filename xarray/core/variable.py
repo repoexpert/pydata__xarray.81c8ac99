@@ -141,7 +141,7 @@ def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
                 "without explicit dimension names. Pass a tuple of "
                 "(dims, data) instead." % (name, data.ndim)
             )
-        obj = Variable(name, data, fastpath=True)
+        obj = Variable(name, obj, fastpath=True)
     else:
         raise TypeError(
             "unable to convert object into a variable without an "
