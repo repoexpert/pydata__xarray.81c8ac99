@@ -7,8 +7,7 @@ import numpy as np
 from . import dtypes, duck_array_ops, utils
 from .dask_array_ops import dask_rolling_wrapper
 from .ops import inject_reduce_methods
-from .options import _get_keep_attrs
-from .pycompat import is_duck_dask_array
+from .pycompat import dask_array_type
 
 try:
     import bottleneck
@@ -47,10 +46,10 @@ class Rolling:
     xarray.DataArray.rolling
     """
 
-    __slots__ = ("obj", "window", "min_periods", "center", "dim", "keep_attrs")
-    _attributes = ("window", "min_periods", "center", "dim", "keep_attrs")
+    __slots__ = ("obj", "window", "min_periods", "center", "dim")
+    _attributes = ("window", "min_periods", "center", "dim")
 
-    def __init__(self, obj, windows, min_periods=None, center=False, keep_attrs=None):
+    def __init__(self, obj, windows, min_periods=None, center=False):
         """
         Moving window object.
 
@@ -65,7 +64,7 @@ class Rolling:
             Minimum number of observations in window required to have a value
             (otherwise result is NA). The default, None, is equivalent to
             setting min_periods equal to the size of the window.
-        center : bool, default: False
+        center : boolean, default False
             Set the labels at the center of the window.
 
         Returns
@@ -87,15 +86,6 @@ class Rolling:
             raise ValueError("min_periods must be greater than zero or None")
 
         self.min_periods = np.prod(self.window) if min_periods is None else min_periods
-
-        if keep_attrs is not None:
-            warnings.warn(
-                "Passing ``keep_attrs`` to ``rolling`` is deprecated and will raise an"
-                " error in xarray 0.18. Please pass ``keep_attrs`` directly to the"
-                " applied function. Note that keep_attrs is now True per default.",
-                FutureWarning,
-            )
-        self.keep_attrs = keep_attrs
 
     def __repr__(self):
         """provide a nice str repr of our rolling object"""
@@ -183,7 +173,7 @@ class Rolling:
 class DataArrayRolling(Rolling):
     __slots__ = ("window_labels",)
 
-    def __init__(self, obj, windows, min_periods=None, center=False, keep_attrs=None):
+    def __init__(self, obj, windows, min_periods=None, center=False):
         """
         Moving window object for DataArray.
         You should use DataArray.rolling() method to construct this object
@@ -200,7 +190,7 @@ class DataArrayRolling(Rolling):
             Minimum number of observations in window required to have a value
             (otherwise result is NA). The default, None, is equivalent to
             setting min_periods equal to the size of the window.
-        center : bool, default: False
+        center : boolean, default False
             Set the labels at the center of the window.
 
         Returns
@@ -214,9 +204,7 @@ class DataArrayRolling(Rolling):
         xarray.Dataset.rolling
         xarray.Dataset.groupby
         """
-        super().__init__(
-            obj, windows, min_periods=min_periods, center=center, keep_attrs=keep_attrs
-        )
+        super().__init__(obj, windows, min_periods=min_periods, center=center)
 
         # TODO legacy attribute
         self.window_labels = self.obj[self.dim[0]]
@@ -500,7 +488,7 @@ class DataArrayRolling(Rolling):
 class DatasetRolling(Rolling):
     __slots__ = ("rollings",)
 
-    def __init__(self, obj, windows, min_periods=None, center=False, keep_attrs=None):
+    def __init__(self, obj, windows, min_periods=None, center=False):
         """
         Moving window object for Dataset.
         You should use Dataset.rolling() method to construct this object
@@ -517,7 +505,7 @@ class DatasetRolling(Rolling):
             Minimum number of observations in window required to have a value
             (otherwise result is NA). The default, None, is equivalent to
             setting min_periods equal to the size of the window.
-        center : bool or mapping of hashable to bool, default: False
+        center : boolean, default False
             Set the labels at the center of the window.
 
         Returns
@@ -531,7 +519,7 @@ class DatasetRolling(Rolling):
         xarray.Dataset.groupby
         xarray.DataArray.groupby
         """
-        super().__init__(obj, windows, min_periods, center, keep_attrs)
+        super().__init__(obj, windows, min_periods, center)
         if any(d not in self.obj.dims for d in self.dim):
             raise KeyError(self.dim)
         # Keep each Rolling object as a dictionary
@@ -548,25 +536,18 @@ class DatasetRolling(Rolling):
                 w = {d: windows[d] for d in dims}
                 self.rollings[key] = DataArrayRolling(da, w, min_periods, center)
 
-    def _dataset_implementation(self, func, keep_attrs, **kwargs):
+    def _dataset_implementation(self, func, **kwargs):
         from .dataset import Dataset
-
-        keep_attrs = self._get_keep_attrs(keep_attrs)
 
         reduced = {}
         for key, da in self.obj.data_vars.items():
             if any(d in da.dims for d in self.dim):
-                reduced[key] = func(self.rollings[key], keep_attrs=keep_attrs, **kwargs)
+                reduced[key] = func(self.rollings[key], **kwargs)
             else:
-                reduced[key] = self.obj[key].copy()
-                # we need to delete the attrs of the copied DataArray
-                if not keep_attrs:
-                    reduced[key].attrs = {}
+                reduced[key] = self.obj[key]
+        return Dataset(reduced, coords=self.obj.coords)
 
-        attrs = self.obj.attrs if keep_attrs else {}
-        return Dataset(reduced, coords=self.obj.coords, attrs=attrs)
-
-    def reduce(self, func, keep_attrs=None, **kwargs):
+    def reduce(self, func, **kwargs):
         """Reduce the items in this group by applying `func` along some
         dimension(s).
 
@@ -590,7 +571,6 @@ class DatasetRolling(Rolling):
         """
         return self._dataset_implementation(
             functools.partial(DataArrayRolling.reduce, func=func),
-            keep_attrs=keep_attrs,
             **kwargs,
         )
 
@@ -612,14 +592,7 @@ class DatasetRolling(Rolling):
             **kwargs,
         )
 
-    def construct(
-        self,
-        window_dim=None,
-        stride=1,
-        fill_value=dtypes.NA,
-        keep_attrs=None,
-        **window_dim_kwargs,
-    ):
+    def construct(self, window_dim, stride=1, fill_value=dtypes.NA):
         """
         Convert this rolling object to xr.Dataset,
         where the window dimension is stacked as a new dimension
@@ -643,20 +616,6 @@ class DatasetRolling(Rolling):
 
         from .dataset import Dataset
 
-        keep_attrs = self._get_keep_attrs(keep_attrs)
-
-        if window_dim is None:
-            if len(window_dim_kwargs) == 0:
-                raise ValueError(
-                    "Either window_dim or window_dim_kwargs need to be specified."
-                )
-            window_dim = {d: window_dim_kwargs[d] for d in self.dim}
-
-        window_dim = self._mapping_to_list(
-            window_dim, allow_default=False, allow_allsame=False
-        )
-        stride = self._mapping_to_list(stride, default=1)
-
         dataset = {}
         for key, da in self.obj.data_vars.items():
             # keeps rollings only for the dataset depending on self.dim
@@ -669,7 +628,6 @@ class DatasetRolling(Rolling):
                     window_dim=wi,
                     fill_value=fill_value,
                     stride=st,
-                    keep_attrs=keep_attrs,
                 )
             else:
                 dataset[key] = da.copy()
@@ -694,18 +652,10 @@ class Coarsen:
     DataArray.coarsen
     """
 
-    __slots__ = (
-        "obj",
-        "boundary",
-        "coord_func",
-        "windows",
-        "side",
-        "trim_excess",
-        "keep_attrs",
-    )
+    __slots__ = ("obj", "boundary", "coord_func", "windows", "side", "trim_excess")
     _attributes = ("windows", "side", "trim_excess")
 
-    def __init__(self, obj, windows, boundary, side, coord_func, keep_attrs):
+    def __init__(self, obj, windows, boundary, side, coord_func):
         """
         Moving window object.
 
@@ -731,7 +681,6 @@ class Coarsen:
         self.windows = windows
         self.side = side
         self.boundary = boundary
-        self.keep_attrs = keep_attrs
 
         absent_dims = [dim for dim in windows.keys() if dim not in self.obj.dims]
         if absent_dims:
@@ -818,11 +767,6 @@ class DatasetCoarsen(Coarsen):
         def wrapped_func(self, **kwargs):
             from .dataset import Dataset
 
-            if self.keep_attrs:
-                attrs = self.obj.attrs
-            else:
-                attrs = {}
-
             reduced = {}
             for key, da in self.obj.data_vars.items():
                 reduced[key] = da.variable.coarsen(
@@ -841,7 +785,7 @@ class DatasetCoarsen(Coarsen):
                     )
                 else:
                     coords[c] = v.variable
-            return Dataset(reduced, coords=coords, attrs=attrs)
+            return Dataset(reduced, coords=coords)
 
         return wrapped_func
 
