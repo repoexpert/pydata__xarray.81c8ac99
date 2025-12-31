@@ -639,14 +639,6 @@ class LazilyVectorizedIndexedArray(ExplicitlyIndexedNDArrayMixin):
         return f"{type(self).__name__}(array={self.array!r}, key={self.key!r})"
 
 
-def _wrap_numpy_scalars(array):
-    """Wrap NumPy scalars in 0d arrays."""
-    if np.isscalar(array):
-        return np.array(array)
-    else:
-        return array
-
-
 class CopyOnWriteArray(ExplicitlyIndexedNDArrayMixin):
     __slots__ = ("array", "_copied")
 
@@ -663,7 +655,7 @@ class CopyOnWriteArray(ExplicitlyIndexedNDArrayMixin):
         return np.asarray(self.array, dtype=dtype)
 
     def __getitem__(self, key):
-        return type(self)(_wrap_numpy_scalars(self.array[key]))
+        return type(self)(self.array[key])
 
     def transpose(self, order):
         return self.array.transpose(order)
@@ -683,7 +675,7 @@ class MemoryCachedArray(ExplicitlyIndexedNDArrayMixin):
     __slots__ = ("array",)
 
     def __init__(self, array):
-        self.array = _wrap_numpy_scalars(as_indexable(array))
+        self.array = array
 
     def _ensure_cached(self):
         if not isinstance(self.array, NumpyIndexingAdapter):
@@ -694,7 +686,7 @@ class MemoryCachedArray(ExplicitlyIndexedNDArrayMixin):
         return np.asarray(self.array, dtype=dtype)
 
     def __getitem__(self, key):
-        return type(self)(_wrap_numpy_scalars(self.array[key]))
+        return type(self)(self.array[key])
 
     def transpose(self, order):
         return self.array.transpose(order)
