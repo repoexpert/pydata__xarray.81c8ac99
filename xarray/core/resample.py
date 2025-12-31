@@ -74,55 +74,22 @@ class Resample:
         """
         return self._upsample("asfreq")
 
-    def pad(self, tolerance=None):
-        """Forward fill new values at up-sampled frequency.
-
-        Parameters
-        ----------
-        tolerance : optional
-            Maximum distance between original and new labels to limit
-            the up-sampling method.
-            Up-sampled data with indices that satisfy the equation
-            ``abs(index[indexer] - target) <= tolerance`` are filled by
-            new values. Data with indices that are outside the given
-            tolerance are filled with ``NaN``  s
-        """
-        return self._upsample("pad", tolerance=tolerance)
+    def pad(self):
+        """Forward fill new values at up-sampled frequency."""
+        return self._upsample("pad")
 
     ffill = pad
 
-    def backfill(self, tolerance=None):
-        """Backward fill new values at up-sampled frequency.
-
-        Parameters
-        ----------
-        tolerance : optional
-            Maximum distance between original and new labels to limit
-            the up-sampling method.
-            Up-sampled data with indices that satisfy the equation
-            ``abs(index[indexer] - target) <= tolerance`` are filled by
-            new values. Data with indices that are outside the given
-            tolerance are filled with ``NaN`` s
-        """
-        return self._upsample("backfill", tolerance=tolerance)
+    def backfill(self):
+        """Backward fill new values at up-sampled frequency."""
+        return self._upsample("backfill")
 
     bfill = backfill
 
-    def nearest(self, tolerance=None):
+    def nearest(self):
         """Take new values from nearest original coordinate to up-sampled
-        frequency coordinates.
-
-        Parameters
-        ----------
-        tolerance : optional
-            Maximum distance between original and new labels to limit
-            the up-sampling method.
-            Up-sampled data with indices that satisfy the equation
-            ``abs(index[indexer] - target) <= tolerance`` are filled by
-            new values. Data with indices that are outside the given
-            tolerance are filled with ``NaN`` s
-        """
-        return self._upsample("nearest", tolerance=tolerance)
+        frequency coordinates."""
+        return self._upsample("nearest")
 
     def interpolate(self, kind="linear"):
         """Interpolate up-sampled data using the original data
