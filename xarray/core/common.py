@@ -1229,7 +1229,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         numpy.where : corresponding numpy function
         where : equivalent function
         """
-        from .alignment import align
         from .dataarray import DataArray
         from .dataset import Dataset
 
@@ -1240,27 +1239,31 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             if other is not dtypes.NA:
                 raise ValueError("cannot set `other` if drop=True")
 
-            if not isinstance(cond, (Dataset, DataArray)):
-                raise TypeError(
-                    "cond argument is %r but must be a %r or %r"
-                    % (cond, Dataset, DataArray)
-                )
-
-            # align so we can use integer indexing
-            self, cond = align(self, cond)
-
             # get cond with the minimal size needed for the Dataset
             if isinstance(cond, Dataset):
                 clipcond = cond.to_array().any("variable")
-            else:
+            elif isinstance(cond, DataArray):
                 clipcond = cond
+            else:
+                raise TypeError(
+                    "Cond argument is %r but must be a %r or %r"
+                    % (cond, Dataset, DataArray)
+                )
 
             # clip the data corresponding to coordinate dims that are not used
-            nonzeros = zip(clipcond.dims, np.nonzero(clipcond.values))
-            indexers = {k: np.unique(v) for k, v in nonzeros}
-
-            self = self.isel(**indexers)
-            cond = cond.isel(**indexers)
+            clip = dict(
+                zip(
+                    clipcond.dims,
+                    [np.unique(adim) for adim in np.nonzero(clipcond.values)],
+                )
+            )
+            outcond = cond.isel(**clip)
+            indexers = {dim: outcond.get_index(dim) for dim in outcond.dims}
+            outobj = self.sel(**indexers)
+            outcond = cond.isel(**indexers)
+        else:
+            outobj = self
+            outcond = cond
 
         return ops.where_method(self, cond, other)
 
