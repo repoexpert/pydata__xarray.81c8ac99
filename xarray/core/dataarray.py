@@ -2113,7 +2113,7 @@ class DataArray(AbstractArray, DataWithCoords):
         # unstacked dataset
         return Dataset(data_dict)
 
-    def transpose(self, *dims: Hashable, transpose_coords: bool = True) -> "DataArray":
+    def transpose(self, *dims) -> "DataArray":
         """Return a new DataArray object with transposed dimensions.
 
         Parameters
@@ -2121,8 +2121,6 @@ class DataArray(AbstractArray, DataWithCoords):
         *dims : hashable, optional
             By default, reverse the dimensions. Otherwise, reorder the
             dimensions to this order.
-        transpose_coords : bool, default: True
-            If True, also transpose the coordinates of this DataArray.
 
         Returns
         -------
@@ -2143,14 +2141,7 @@ class DataArray(AbstractArray, DataWithCoords):
         if dims:
             dims = tuple(utils.infix_dims(dims, self.dims))
         variable = self.variable.transpose(*dims)
-        if transpose_coords:
-            coords: Dict[Hashable, Variable] = {}
-            for name, coord in self.coords.items():
-                coord_dims = tuple(dim for dim in dims if dim in coord.dims)
-                coords[name] = coord.variable.transpose(*coord_dims)
-            return self._replace(variable, coords)
-        else:
-            return self._replace(variable)
+        return self._replace(variable)
 
     @property
     def T(self) -> "DataArray":

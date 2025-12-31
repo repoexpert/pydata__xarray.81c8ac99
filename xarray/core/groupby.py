@@ -271,8 +271,7 @@ class GroupBy(SupportsArithmetic):
         squeeze=False,
         grouper=None,
         bins=None,
-        restore_coord_dims=True,
-        cut_kwargs=None,
+        cut_kwargs={},
     ):
         """Create a GroupBy object
 
@@ -291,15 +290,10 @@ class GroupBy(SupportsArithmetic):
         bins : array-like, optional
             If `bins` is specified, the groups will be discretized into the
             specified bins by `pandas.cut`.
-        restore_coord_dims : bool, default: True
-            If True, also restore the dimension order of multi-dimensional
-            coordinates.
         cut_kwargs : dict, optional
             Extra keyword arguments to pass to `pandas.cut`
 
         """
-        if cut_kwargs is None:
-            cut_kwargs = {}
         from .dataarray import DataArray
 
         if grouper is not None and bins is not None:
@@ -398,7 +392,7 @@ class GroupBy(SupportsArithmetic):
         self._stacked_dim = stacked_dim
         self._inserted_dims = inserted_dims
         self._full_index = full_index
-        self._restore_coord_dims = restore_coord_dims
+        self._restore_coord_dims = False
 
         # cached attributes
         self._groups = None
@@ -748,7 +742,7 @@ class DataArrayGroupBy(GroupBy, ImplementsArrayReduce):
             return axis
 
         new_order = sorted(stacked.dims, key=lookup_order)
-        return stacked.transpose(*new_order, transpose_coords=self._restore_coord_dims)
+        return stacked.transpose(*new_order)
 
     def map(self, func, shortcut=False, args=(), **kwargs):
         """Apply a function to each array in the group and concatenate them
@@ -838,9 +832,8 @@ class DataArrayGroupBy(GroupBy, ImplementsArrayReduce):
         combined = self._maybe_unstack(combined)
         return combined
 
-    def reduce(
-        self, func, dim=None, axis=None, keep_attrs=None, shortcut=True, **kwargs
-    ):
+    def reduce(self, func, dim=None, axis=None,
+               keep_attrs=None, shortcut=True, **kwargs):
         """Reduce the items in this group by applying `func` along some
         dimension(s).
 

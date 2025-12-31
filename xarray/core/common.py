@@ -633,7 +633,7 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         else:
             return func(self, *args, **kwargs)
 
-    def groupby(self, group, squeeze: bool = True, restore_coord_dims: bool = None):
+    def groupby(self, group, squeeze: bool = True):
         """Returns a GroupBy object for performing grouped operations.
 
         Parameters
@@ -645,9 +645,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             If "group" is a dimension of any arrays in this dataset, `squeeze`
             controls whether the subarrays have a dimension of length 1 along
             that dimension or if the dimension is squeezed out.
-        restore_coord_dims : bool, optional
-            If True, also restore the dimension order of multi-dimensional
-            coordinates.
 
         Returns
         -------
@@ -693,9 +690,7 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
                 f"`squeeze` must be True or False, but {squeeze} was supplied"
             )
 
-        return self._groupby_cls(
-            self, group, squeeze=squeeze, restore_coord_dims=restore_coord_dims
-        )
+        return self._groupby_cls(self, group, squeeze=squeeze)
 
     def groupby_bins(
         self,
@@ -706,7 +701,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         precision: int = 3,
         include_lowest: bool = False,
         squeeze: bool = True,
-        restore_coord_dims: bool = None,
     ):
         """Returns a GroupBy object for performing grouped operations.
 
@@ -740,9 +734,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             If "group" is a dimension of any arrays in this dataset, `squeeze`
             controls whether the subarrays have a dimension of length 1 along
             that dimension or if the dimension is squeezed out.
-        restore_coord_dims : bool, optional
-            If True, also restore the dimension order of multi-dimensional
-            coordinates.
 
         Returns
         -------
@@ -761,7 +752,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             group,
             squeeze=squeeze,
             bins=bins,
-            restore_coord_dims=restore_coord_dims,
             cut_kwargs={
                 "right": right,
                 "labels": labels,
@@ -992,7 +982,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         base: int = 0,
         keep_attrs: bool = None,
         loffset=None,
-        restore_coord_dims: bool = None,
         **indexer_kwargs: str,
     ):
         """Returns a Resample object for performing resampling operations.
@@ -1024,9 +1013,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             If True, the object's attributes (`attrs`) will be copied from
             the original object to the new one.  If False (default), the new
             object will be returned without attributes.
-        restore_coord_dims : bool, optional
-            If True, also restore the dimension order of multi-dimensional
-            coordinates.
         **indexer_kwargs : {dim: freq}
             The keyword arguments form of ``indexer``.
             One of indexer or indexer_kwargs must be provided.
@@ -1147,7 +1133,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             dim=dim_name,
             grouper=grouper,
             resample_dim=RESAMPLE_DIM,
-            restore_coord_dims=restore_coord_dims,
         )
 
         return resampler
