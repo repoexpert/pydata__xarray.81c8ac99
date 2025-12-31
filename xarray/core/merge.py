@@ -843,16 +843,9 @@ def merge(
     from .dataarray import DataArray
     from .dataset import Dataset
 
-    dict_like_objects = []
-    for obj in objects:
-        if not isinstance(obj, (DataArray, Dataset, dict)):
-            raise TypeError(
-                "objects must be an iterable containing only "
-                "Dataset(s), DataArray(s), and dictionaries."
-            )
-
-        obj = obj.to_dataset(promote_attrs=True) if isinstance(obj, DataArray) else obj
-        dict_like_objects.append(obj)
+    dict_like_objects = [
+        obj.to_dataset() if isinstance(obj, DataArray) else obj for obj in objects
+    ]
 
     merge_result = merge_core(
         dict_like_objects,
