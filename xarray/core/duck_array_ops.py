@@ -323,7 +323,7 @@ def _create_nan_agg_method(name, dask_module=dask_array, coerce_strings=False):
             values = values.astype(object)
 
         func = None
-        if skipna or (skipna is None and values.dtype.kind in "cfO"):
+        if skipna or (skipna is None and values.dtype.kind in "cf"):
             nanname = "nan" + name
             func = getattr(nanops, nanname)
         else:
