@@ -158,7 +158,7 @@ masked_invalid = _dask_or_eager_func(
 )
 
 
-def astype(data, dtype, **kwargs):
+def astype(data, **kwargs):
     try:
         import sparse
     except ImportError:
@@ -177,7 +177,7 @@ def astype(data, dtype, **kwargs):
         )
         kwargs.pop("casting")
 
-    return data.astype(dtype, **kwargs)
+    return data.astype(**kwargs)
 
 
 def asarray(data, xp=np):
