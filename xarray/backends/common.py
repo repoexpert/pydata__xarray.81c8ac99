@@ -1,6 +1,7 @@
 import logging
 import time
 import traceback
+import warnings
 
 import numpy as np
 
@@ -113,6 +114,20 @@ class AbstractDataStore:
         )
         attributes = FrozenDict(self.get_attrs())
         return variables, attributes
+
+    @property
+    def variables(self):
+        variables, _ = self.load()
+        return variables
+
+    @property
+    def attrs(self):
+        _, attrs = self.load()
+        return attrs
+
+    @property
+    def dimensions(self):
+        return self.get_dimensions()
 
     def close(self):
         pass

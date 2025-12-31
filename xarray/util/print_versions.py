@@ -1,4 +1,9 @@
-"""Utility functions for printing version information."""
+'''utility functions for printing version information
+
+
+see pandas/pandas/util/_print_versions.py'''
+
+import codecs
 import importlib
 import locale
 import os
@@ -77,7 +82,7 @@ def netcdf_and_hdf5_versions():
     return [("libhdf5", libhdf5_version), ("libnetcdf", libnetcdf_version)]
 
 
-def show_versions(file=sys.stdout):
+def show_versions(as_json=False):
     """print the versions of xarray and its dependencies
 
     Parameters
@@ -107,7 +112,7 @@ def show_versions(file=sys.stdout):
         ("zarr", lambda mod: mod.__version__),
         ("cftime", lambda mod: mod.__version__),
         ("nc_time_axis", lambda mod: mod.__version__),
-        ("PseudoNetCDF", lambda mod: mod.__version__),
+        ("PseudonetCDF", lambda mod: mod.__version__),
         ("rasterio", lambda mod: mod.__version__),
         ("cfgrib", lambda mod: mod.__version__),
         ("iris", lambda mod: mod.__version__),
@@ -145,16 +150,54 @@ def show_versions(file=sys.stdout):
             except Exception:
                 deps_blob.append((modname, "installed"))
 
-    print("\nINSTALLED VERSIONS", file=file)
-    print("------------------", file=file)
+    if as_json:
+        try:
+            import json
+        except Exception:
+            import simplejson as json
 
-    for k, stat in sys_info:
-        print(f"{k}: {stat}", file=file)
+        j = dict(system=dict(sys_info), dependencies=dict(deps_blob))
 
-    print("", file=file)
-    for k, stat in deps_blob:
-        print(f"{k}: {stat}", file=file)
+        if as_json is True:
+            print(j)
+        else:
+            with codecs.open(as_json, "wb", encoding="utf8") as f:
+                json.dump(j, f, indent=2)
+
+    else:
+
+        print("\nINSTALLED VERSIONS")
+        print("------------------")
+
+        for k, stat in sys_info:
+            print("%s: %s" % (k, stat))
+
+        print("")
+        for k, stat in deps_blob:
+            print("%s: %s" % (k, stat))
+
+
+def main():
+    from optparse import OptionParser
+
+    parser = OptionParser()
+    parser.add_option(
+        "-j",
+        "--json",
+        metavar="FILE",
+        nargs=1,
+        help="Save output as JSON into file, pass in " "'-' to output to stdout",
+    )
+
+    (options, args) = parser.parse_args()
+
+    if options.json == "-":
+        options.json = True
+
+    show_versions(as_json=options.json)
+
+    return 0
 
 
 if __name__ == "__main__":
-    show_versions()
+    sys.exit(main())

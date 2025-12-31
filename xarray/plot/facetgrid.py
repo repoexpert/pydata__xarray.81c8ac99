@@ -549,7 +549,7 @@ class FacetGrid:
             for tick in itertools.chain(
                 ax.xaxis.get_major_ticks(), ax.yaxis.get_major_ticks()
             ):
-                tick.label1.set_fontsize(fontsize)
+                tick.label.set_fontsize(fontsize)
 
         return self
 

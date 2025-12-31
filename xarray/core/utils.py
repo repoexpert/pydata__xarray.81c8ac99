@@ -404,7 +404,19 @@ def compat_dict_union(
     return new_dict
 
 
-class Frozen(Mapping[K, V]):
+class SingleSlotPickleMixin:
+    """Mixin class to add the ability to pickle objects whose state is defined
+    by a single __slots__ attribute. Only necessary under Python 2.
+    """
+
+    def __getstate__(self):
+        return getattr(self, self.__slots__[0])
+
+    def __setstate__(self, state):
+        setattr(self, self.__slots__[0], state)
+
+
+class Frozen(Mapping[K, V], SingleSlotPickleMixin):
     """Wrapper around an object implementing the mapping interface to make it
     immutable. If you really want to modify the mapping, the mutable version is
     saved under the `mapping` attribute.
@@ -435,7 +447,7 @@ def FrozenDict(*args, **kwargs) -> Frozen:
     return Frozen(dict(*args, **kwargs))
 
 
-class SortedKeysDict(MutableMapping[K, V]):
+class SortedKeysDict(MutableMapping[K, V], SingleSlotPickleMixin):
     """An wrapper for dictionary-like objects that always iterates over its
     items in sorted order by key but is otherwise equivalent to the underlying
     mapping.

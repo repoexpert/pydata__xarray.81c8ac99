@@ -32,15 +32,11 @@ class VariableCoder:
     variables in the underlying store.
     """
 
-    def encode(
-        self, variable: Variable, name: Hashable = None
-    ) -> Variable:  # pragma: no cover
+    def encode(self, variable: Variable, name: Hashable = None) -> Variable:
         """Convert an encoded variable to a decoded variable"""
         raise NotImplementedError()
 
-    def decode(
-        self, variable: Variable, name: Hashable = None
-    ) -> Variable:  # pragma: no cover
+    def decode(self, variable: Variable, name: Hashable = None) -> Variable:
         """Convert an decoded variable to a encoded variable"""
         raise NotImplementedError()
 
