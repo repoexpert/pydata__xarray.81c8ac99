@@ -1,5 +1,4 @@
 import datetime as dt
-import warnings
 from distutils.version import LooseVersion
 from functools import partial
 from numbers import Number
@@ -339,20 +338,17 @@ def interp_na(
     if keep_attrs is None:
         keep_attrs = _get_keep_attrs(default=True)
 
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", "overflow", RuntimeWarning)
-        warnings.filterwarnings("ignore", "invalid value", RuntimeWarning)
-        arr = apply_ufunc(
-            interpolator,
-            self,
-            index,
-            input_core_dims=[[dim], [dim]],
-            output_core_dims=[[dim]],
-            output_dtypes=[self.dtype],
-            dask="parallelized",
-            vectorize=True,
-            keep_attrs=keep_attrs,
-        ).transpose(*self.dims)
+    arr = apply_ufunc(
+        interpolator,
+        index,
+        self,
+        input_core_dims=[[dim], [dim]],
+        output_core_dims=[[dim]],
+        output_dtypes=[self.dtype],
+        dask="parallelized",
+        vectorize=True,
+        keep_attrs=True,
+    ).transpose(*self.dims)
 
     if limit is not None:
         arr = arr.where(valids)

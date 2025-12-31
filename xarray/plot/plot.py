@@ -463,6 +463,30 @@ class _PlotMethods:
         return step(self._da, *args, **kwargs)
 
 
+def _rescale_imshow_rgb(darray, vmin, vmax, robust):
+    assert robust or vmin is not None or vmax is not None
+    # There's a cyclic dependency via DataArray, so we can't import from
+    # xarray.ufuncs in global scope.
+    from xarray.ufuncs import maximum, minimum
+    # Calculate vmin and vmax automatically for `robust=True`
+    if robust:
+        if vmax is None:
+            vmax = darray.quantile(0.98).item()
+        if vmin is None:
+            vmin = darray.quantile(0.02).item()
+
+    # If vmin or vmax are not specified, they are inferred from the data
+    if vmin is None:
+        vmin = darray.min().item()
+    if vmax is None:
+        vmax = darray.max().item()
+
+    # After scaling, downcast to 32-bit float.  This substantially reduces
+    # memory usage after we hand `darray` off to matplotlib.
+    darray = ((darray.astype('f8') - vmin) / (vmax - vmin)).astype('f4')
+    return minimum(maximum(darray, 0), 1)
+
+
 def override_signature(f):
     def wrapper(func):
         func.__wrapped__ = f

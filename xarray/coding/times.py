@@ -154,10 +154,8 @@ def _decode_datetime_with_pandas(flat_num_dates, units, calendar):
     # fixes: https://github.com/pydata/pandas/issues/14068
     # these lines check if the the lowest or the highest value in dates
     # cause an OutOfBoundsDatetime (Overflow) error
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", "invalid value encountered", RuntimeWarning)
-        pd.to_timedelta(flat_num_dates.min(), delta) + ref_date
-        pd.to_timedelta(flat_num_dates.max(), delta) + ref_date
+    pd.to_timedelta(flat_num_dates.min(), delta) + ref_date
+    pd.to_timedelta(flat_num_dates.max(), delta) + ref_date
 
     # Cast input dates to integers of nanoseconds because `pd.to_datetime`
     # works much faster when dealing with integers

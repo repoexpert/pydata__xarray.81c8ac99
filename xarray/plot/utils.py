@@ -270,10 +270,8 @@ def _determine_cmap_params(
     # Handle discrete levels
     if levels is not None:
         if is_scalar(levels):
-            if user_minmax:
+            if user_minmax or levels == 1:
                 levels = np.linspace(vmin, vmax, levels)
-            elif levels == 1:
-                levels = np.asarray([(vmin + vmax) / 2])
             else:
                 # N in MaxNLocator refers to bins, not ticks
                 ticker = mpl.ticker.MaxNLocator(levels - 1)
