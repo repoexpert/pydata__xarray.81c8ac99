@@ -316,7 +316,7 @@ class GroupBy(SupportsArithmetic):
             if len(group) == 0:
                 raise ValueError(f"{group.name} must not be empty")
 
-            if group.name not in obj.coords and group.name in obj.dims:
+            if group.name not in obj and group.name in obj.dims:
                 # DummyGroups should not appear on groupby results
                 group = _DummyGroup(obj, group.name, group.coords)
 
