@@ -208,11 +208,7 @@ def _extract_nc4_variable_encoding(
     lsd_okay=True,
     h5py_okay=False,
     backend="netCDF4",
-    unlimited_dims=None,
 ):
-    if unlimited_dims is None:
-        unlimited_dims = ()
-
     encoding = variable.encoding.copy()
 
     safe_to_drop = {"source", "original_shape"}
@@ -232,21 +228,12 @@ def _extract_nc4_variable_encoding(
         valid_encodings.add("compression")
         valid_encodings.add("compression_opts")
 
-    if not raise_on_invalid and encoding.get("chunksizes") is not None:
-        # It's possible to get encoded chunksizes larger than a dimension size
-        # if the original file had an unlimited dimension. This is problematic
-        # if the new file no longer has an unlimited dimension.
-        chunksizes = encoding["chunksizes"]
-        chunks_too_big = any(
-            c > d and dim not in unlimited_dims
-            for c, d, dim in zip(chunksizes, variable.shape, variable.dims)
-        )
-        has_original_shape = "original_shape" in encoding
-        changed_shape = (
-            has_original_shape and encoding.get("original_shape") != variable.shape
-        )
-        if chunks_too_big or changed_shape:
-            del encoding["chunksizes"]
+    if (
+        encoding.get("chunksizes") is not None
+        and (encoding.get("original_shape", variable.shape) != variable.shape)
+        and not raise_on_invalid
+    ):
+        del encoding["chunksizes"]
 
     var_has_unlim_dim = any(dim in unlimited_dims for dim in variable.dims)
     if not raise_on_invalid and var_has_unlim_dim and "contiguous" in encoding.keys():
@@ -471,7 +458,7 @@ class NetCDF4DataStore(WritableCFDataStore):
             )
 
         encoding = _extract_nc4_variable_encoding(
-            variable, raise_on_invalid=check_encoding, unlimited_dims=unlimited_dims
+            variable, raise_on_invalid=check_encoding
         )
 
         if name in self.ds.variables:
