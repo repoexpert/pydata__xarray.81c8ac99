@@ -120,12 +120,12 @@ def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
     elif isinstance(obj, tuple):
         try:
             obj = Variable(*obj)
-        except (TypeError, ValueError) as error:
+        except TypeError:
             # use .format() instead of % because it handles tuples consistently
-            raise error.__class__(
-                "Could not convert tuple of form "
-                "(dims, data[, attrs, encoding]): "
-                "{} to Variable.".format(obj)
+            raise TypeError(
+                "tuples to convert into variables must be of the "
+                "form (dims, data[, attrs, encoding]): "
+                "{}".format(obj)
             )
     elif utils.is_scalar(obj):
         obj = Variable([], obj)
