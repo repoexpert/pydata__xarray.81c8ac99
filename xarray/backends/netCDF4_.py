@@ -222,7 +222,6 @@ def _extract_nc4_variable_encoding(
         "fletcher32",
         "contiguous",
         "chunksizes",
-        "shuffle",
         "_FillValue",
         "dtype",
     }
