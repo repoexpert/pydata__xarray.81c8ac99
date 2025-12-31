@@ -869,14 +869,25 @@ class DataArrayGroupBy(GroupBy, ImplementsArrayReduce):
             Array with summarized data and the indicated dimension(s)
             removed.
         """
-        if dim is None:
-            dim = self._group_dim
+        if dim is None and axis is None:
+            # TODO: remove this warning after the deprecation cycle
+            if self._obj.ndim > 1:
+                warnings.warn(
+                    "Default reduction dimension will be changed to the "
+                    "grouped dimension after xarray 0.12. To silence this "
+                    "warning, pass dim=xarray.ALL_DIMS explicitly.",
+                    FutureWarning,
+                    stacklevel=2,
+                )
 
         if keep_attrs is None:
             keep_attrs = _get_keep_attrs(default=False)
 
         def reduce_array(ar):
             return ar.reduce(func, dim, axis, keep_attrs=keep_attrs, **kwargs)
+
+        if dim is None and axis is None:
+            dim = self._group_dim
 
         check_reduce_dims(dim, self.dims)
 
@@ -980,7 +991,17 @@ class DatasetGroupBy(GroupBy, ImplementsDatasetReduce):
             Array with summarized data and the indicated dimension(s)
             removed.
         """
-        if dim is None:
+        if dim is None and "axis" not in kwargs:
+            # TODO: remove this warning and the corresponding logic after
+            # the deprecation process. Do not forget to remove _reduce_method
+            warnings.warn(
+                "Default reduction dimension will be changed to the "
+                "grouped dimension after xarray 0.12. To silence this "
+                "warning, pass dim=xarray.ALL_DIMS explicitly.",
+                FutureWarning,
+                stacklevel=2,
+            )
+        elif dim is None:
             dim = self._group_dim
 
         if keep_attrs is None:

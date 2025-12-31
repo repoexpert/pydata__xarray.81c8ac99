@@ -103,15 +103,19 @@ def open_dataset(
 
 def load_dataset(*args, **kwargs):
     """
-    Open, load into memory, and close a dataset from the online repository
-    (requires internet).
+    `load_dataset` will be removed in version 0.12. The current behavior of
+    this function can be achived by using `tutorial.open_dataset(...).load()`.
 
     See Also
     --------
     open_dataset
     """
-    with open_dataset(*args, **kwargs) as ds:
-        return ds.load()
+    warnings.warn(
+        "load_dataset` will be removed in xarray version 0.12. The current "
+        "behavior of this function can be achived by using "
+        "`tutorial.open_dataset(...).load()`.",
+        DeprecationWarning, stacklevel=2)
+    return open_dataset(*args, **kwargs).load()
 
 
 def scatter_example_dataset():
