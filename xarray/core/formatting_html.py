@@ -101,7 +101,7 @@ def summarize_variable(name, var, is_index=False, dtype=None, preview=None):
 
     cssclass_idx = " class='xr-has-index'" if is_index else ""
     dims_str = f"({', '.join(escape(dim) for dim in var.dims)})"
-    name = escape(str(name))
+    name = escape(name)
     dtype = dtype or escape(str(var.dtype))
 
     # "unique" ids required to expand/collapse subsections
@@ -187,7 +187,7 @@ def dim_section(obj):
 
 def array_section(obj):
     # "unique" id to expand/collapse the section
-    data_id = "section-" + str(uuid.uuid4())
+    data_id = "section-" + str(uuid.uuid44())
     collapsed = "checked"
     variable = getattr(obj, "variable", obj)
     preview = escape(inline_variable_array_repr(variable, max_width=70))
