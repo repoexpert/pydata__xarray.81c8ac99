@@ -370,6 +370,10 @@ class Variable(
             )
         self._data = data
 
+    @property
+    def _indexable_data(self):
+        return as_indexable(self._data)
+
     def astype(
         self: VariableType,
         dtype,
@@ -795,55 +799,12 @@ class Variable(
         If you really want to do indexing like `x[x > 0]`, manipulate the numpy
         array `x.values` directly.
         """
-        dims, indexer, new_order = self._broadcast_indexes(key)
-        data = as_indexable(self._data)[indexer]
+        dims, index_tuple, new_order = self._broadcast_indexes(key)
+        data = self._indexable_data[index_tuple]
         if new_order:
-            data = duck_array_ops.moveaxis(data, range(len(new_order)), new_order)
-        return self._finalize_indexing_result(dims, data)
-
-    def _finalize_indexing_result(self: VariableType, dims, data) -> VariableType:
-        """Used by IndexVariable to return IndexVariable objects when possible."""
-        return type(self)(dims, data, self._attrs, self._encoding, fastpath=True)
-
-    def _getitem_with_mask(self, key, fill_value=dtypes.NA):
-        """Index this Variable with -1 remapped to fill_value."""
-        # TODO(shoyer): expose this method in public API somewhere (isel?) and
-        # use it for reindex.
-        # TODO(shoyer): add a sanity check that all other integers are
-        # non-negative
-        # TODO(shoyer): add an optimization, remapping -1 to an adjacent value
-        # that is actually indexed rather than mapping it to the last value
-        # along each axis.
-
-        if fill_value is dtypes.NA:
-            fill_value = dtypes.get_fill_value(self.dtype)
-
-        dims, indexer, new_order = self._broadcast_indexes(key)
-
-        if self.size:
-            if is_duck_dask_array(self._data):
-                # dask's indexing is faster this way; also vindex does not
-                # support negative indices yet:
-                # https://github.com/dask/dask/pull/2967
-                actual_indexer = indexing.posify_mask_indexer(indexer)
-            else:
-                actual_indexer = indexer
-
-            data = as_indexable(self._data)[actual_indexer]
-            mask = indexing.create_mask(indexer, self.shape, data)
-            # we need to invert the mask in order to pass data first. This helps
-            # pint to choose the correct unit
-            # TODO: revert after https://github.com/hgrecco/pint/issues/1019 is fixed
-            data = duck_array_ops.where(np.logical_not(mask), data, fill_value)
-        else:
-            # array cannot be indexed along dimensions of size 0, so just
-            # build the mask directly instead.
-            mask = indexing.create_mask(indexer, self.shape)
-            data = np.broadcast_to(fill_value, getattr(mask, "shape", ()))
-
-        if new_order:
-            data = duck_array_ops.moveaxis(data, range(len(new_order)), new_order)
-        return self._finalize_indexing_result(dims, data)
+            data = np.moveaxis(data, range(len(new_order)), new_order)
+        return type(self)(dims, data, self._attrs, self._encoding,
+                           fastpath=True)
 
     def __setitem__(self, key, value):
         """__setitem__ is overloaded to access the underlying numpy values with
@@ -871,10 +832,9 @@ class Variable(
         if new_order:
             value = duck_array_ops.asarray(value)
             value = value[(len(dims) - value.ndim) * (np.newaxis,) + (Ellipsis,)]
-            value = duck_array_ops.moveaxis(value, new_order, range(len(new_order)))
+            value = np.moveaxis(value, new_order, range(len(new_order)))
 
-        indexable = as_indexable(self._data)
-        indexable[index_tuple] = value
+        self._indexable_data[index_tuple] = value
 
     @property
     def attrs(self) -> Dict[Hashable, Any]:
@@ -2483,12 +2443,15 @@ class IndexVariable(Variable):
         # Dummy
         return self.copy(deep=False)
 
-    def _finalize_indexing_result(self, dims, data):
-        if getattr(data, "ndim", 0) != 1:
+    def __getitem__(self, key):
+        dims, index_tuple, new_order = self._broadcast_indexes(key)
+        values = self._indexable_data[index_tuple]
+        if getattr(values, 'ndim', 0) != 1:
             # returns Variable rather than IndexVariable if multi-dimensional
-            return Variable(dims, data, self._attrs, self._encoding)
+            return Variable(dims, values, self._attrs, self._encoding)
         else:
-            return type(self)(dims, data, self._attrs, self._encoding, fastpath=True)
+            return type(self)(dims, values, self._attrs,
+                               self._encoding, fastpath=True)
 
     def __setitem__(self, key, value):
         raise TypeError("%s values cannot be modified" % type(self).__name__)

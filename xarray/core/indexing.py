@@ -1,5 +1,4 @@
 import enum
-import functools
 import operator
 from collections import defaultdict
 from contextlib import suppress
@@ -9,7 +8,7 @@ from typing import Any, Callable, Iterable, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
-from . import duck_array_ops, nputils, utils
+from . import nputils, utils
 from .npcompat import DTypeLike
 from .pycompat import (
     dask_array_type,
@@ -723,24 +722,26 @@ def as_indexable(array):
     raise TypeError("Invalid array type: {}".format(type(array)))
 
 
-def _outer_to_vectorized_indexer(key, shape):
-    """Convert an OuterIndexer into an vectorized indexer.
+def _outer_to_numpy_indexer(key, shape):
+    """Convert an OuterIndexer into an indexer for NumPy.
 
     Parameters
     ----------
-    key : Outer/Basic Indexer
-        An indexer to convert.
+    key : tuple
+        Outer indexing tuple to convert.
     shape : tuple
         Shape of the array subject to the indexing.
 
     Returns
     -------
-    VectorizedIndexer
-        Tuple suitable for use to index a NumPy array with vectorized indexing.
-        Each element is an array: broadcasting them together gives the shape
-        of the result.
+    tuple
+        Base tuple suitable for use to index a NumPy array.
     """
-    key = key.tuple
+    if len([k for k in key if not isinstance(k, slice)]) <= 1:
+        # If there is only one vector and all others are slice,
+        # it can be safely used in mixed basic/advanced indexing.
+        # Boolean index should already be converted to integer array.
+        return tuple(key)
 
     n_dim = len([k for k in key if not isinstance(k, integer_types)])
     i_dim = 0
@@ -755,59 +756,7 @@ def _outer_to_vectorized_indexer(key, shape):
             shape = [(1,) * i_dim + (k.size,) + (1,) * (n_dim - i_dim - 1)]
             new_key.append(k.reshape(*shape))
             i_dim += 1
-    return VectorizedIndexer(tuple(new_key))
-
-
-def _outer_to_numpy_indexer(key, shape):
-    """Convert an OuterIndexer into an indexer for NumPy.
-
-    Parameters
-    ----------
-    key : Basic/OuterIndexer
-        An indexer to convert.
-    shape : tuple
-        Shape of the array subject to the indexing.
-
-    Returns
-    -------
-    tuple
-        Tuple suitable for use to index a NumPy array.
-    """
-    if len([k for k in key.tuple if not isinstance(k, slice)]) <= 1:
-        # If there is only one vector and all others are slice,
-        # it can be safely used in mixed basic/advanced indexing.
-        # Boolean index should already be converted to integer array.
-        return key.tuple
-    else:
-        return _outer_to_vectorized_indexer(key, shape).tuple
-
-
-def _combine_indexers(old_key, shape, new_key):
-    """Combine two indexers.
-
-    Parameters
-    ----------
-    old_key: ExplicitIndexer
-        The first indexer for the original array
-    shape: tuple of ints
-        Shape of the original array to be indexed by old_key
-    new_key:
-        The second indexer for indexing original[old_key]
-    """
-    if not isinstance(old_key, VectorizedIndexer):
-        old_key = _outer_to_vectorized_indexer(old_key, shape)
-    if len(old_key.tuple) == 0:
-        return new_key
-
-    new_shape = np.broadcast(*old_key.tuple).shape
-    if isinstance(new_key, VectorizedIndexer):
-        new_key = _arrayize_vectorized_indexer(new_key, new_shape)
-    else:
-        new_key = _outer_to_vectorized_indexer(new_key, new_shape)
-
-    return VectorizedIndexer(
-        tuple(o[new_key.tuple] for o in np.broadcast_arrays(*old_key.tuple))
-    )
+    return tuple(new_key)
 
 
 @enum.unique
@@ -1111,142 +1060,6 @@ def _arrayize_vectorized_indexer(indexer, shape):
             new_key.append(np.arange(*v.indices(size)).reshape(shape))
             i_dim += 1
     return VectorizedIndexer(tuple(new_key))
-
-
-def _dask_array_with_chunks_hint(array, chunks):
-    """Create a dask array using the chunks hint for dimensions of size > 1."""
-    import dask.array as da
-
-    if len(chunks) < array.ndim:
-        raise ValueError("not enough chunks in hint")
-    new_chunks = []
-    for chunk, size in zip(chunks, array.shape):
-        new_chunks.append(chunk if size > 1 else (1,))
-    return da.from_array(array, new_chunks)
-
-
-def _logical_any(args):
-    return functools.reduce(operator.or_, args)
-
-
-def _masked_result_drop_slice(key, data=None):
-
-    key = (k for k in key if not isinstance(k, slice))
-    chunks_hint = getattr(data, "chunks", None)
-
-    new_keys = []
-    for k in key:
-        if isinstance(k, np.ndarray):
-            if is_duck_dask_array(data):
-                new_keys.append(_dask_array_with_chunks_hint(k, chunks_hint))
-            elif isinstance(data, sparse_array_type):
-                import sparse
-
-                new_keys.append(sparse.COO.from_numpy(k))
-            else:
-                new_keys.append(k)
-        else:
-            new_keys.append(k)
-
-    mask = _logical_any(k == -1 for k in new_keys)
-    return mask
-
-
-def create_mask(indexer, shape, data=None):
-    """Create a mask for indexing with a fill-value.
-
-    Parameters
-    ----------
-    indexer : ExplicitIndexer
-        Indexer with -1 in integer or ndarray value to indicate locations in
-        the result that should be masked.
-    shape : tuple
-        Shape of the array being indexed.
-    data : optional
-        Data for which mask is being created. If data is a dask arrays, its chunks
-        are used as a hint for chunks on the resulting mask. If data is a sparse
-        array, the returned mask is also a sparse array.
-
-    Returns
-    -------
-    mask : bool, np.ndarray, SparseArray or dask.array.Array with dtype=bool
-        Same type as data. Has the same shape as the indexing result.
-    """
-    if isinstance(indexer, OuterIndexer):
-        key = _outer_to_vectorized_indexer(indexer, shape).tuple
-        assert not any(isinstance(k, slice) for k in key)
-        mask = _masked_result_drop_slice(key, data)
-
-    elif isinstance(indexer, VectorizedIndexer):
-        key = indexer.tuple
-        base_mask = _masked_result_drop_slice(key, data)
-        slice_shape = tuple(
-            np.arange(*k.indices(size)).size
-            for k, size in zip(key, shape)
-            if isinstance(k, slice)
-        )
-        expanded_mask = base_mask[(Ellipsis,) + (np.newaxis,) * len(slice_shape)]
-        mask = duck_array_ops.broadcast_to(expanded_mask, base_mask.shape + slice_shape)
-
-    elif isinstance(indexer, BasicIndexer):
-        mask = any(k == -1 for k in indexer.tuple)
-
-    else:
-        raise TypeError("unexpected key type: {}".format(type(indexer)))
-
-    return mask
-
-
-def _posify_mask_subindexer(index):
-    """Convert masked indices in a flat array to the nearest unmasked index.
-
-    Parameters
-    ----------
-    index : np.ndarray
-        One dimensional ndarray with dtype=int.
-
-    Returns
-    -------
-    np.ndarray
-        One dimensional ndarray with all values equal to -1 replaced by an
-        adjacent non-masked element.
-    """
-    masked = index == -1
-    unmasked_locs = np.flatnonzero(~masked)
-    if not unmasked_locs.size:
-        # indexing unmasked_locs is invalid
-        return np.zeros_like(index)
-    masked_locs = np.flatnonzero(masked)
-    prev_value = np.maximum(0, np.searchsorted(unmasked_locs, masked_locs) - 1)
-    new_index = index.copy()
-    new_index[masked_locs] = index[unmasked_locs[prev_value]]
-    return new_index
-
-
-def posify_mask_indexer(indexer):
-    """Convert masked values (-1) in an indexer to nearest unmasked values.
-
-    This routine is useful for dask, where it can be much faster to index
-    adjacent points than arbitrary points from the end of an array.
-
-    Parameters
-    ----------
-    indexer : ExplicitIndexer
-        Input indexer.
-
-    Returns
-    -------
-    ExplicitIndexer
-        Same type of input, with all values in ndarray keys equal to -1
-        replaced by an adjacent non-masked element.
-    """
-    key = tuple(
-        _posify_mask_subindexer(k.ravel()).reshape(k.shape)
-        if isinstance(k, np.ndarray)
-        else k
-        for k in indexer.tuple
-    )
-    return type(indexer)(key)
 
 
 def is_fancy_indexer(indexer: Any) -> bool:
