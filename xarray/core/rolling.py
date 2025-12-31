@@ -1,12 +1,12 @@
 import functools
 import warnings
-from typing import Any, Callable, Dict
+from typing import Callable
 
 import numpy as np
 
 from . import dtypes, duck_array_ops, utils
 from .dask_array_ops import dask_rolling_wrapper
-from .ops import inject_reduce_methods
+from .ops import inject_coarsen_methods
 from .options import _get_keep_attrs
 from .pycompat import is_duck_dask_array
 
@@ -733,11 +733,6 @@ class Coarsen:
         self.boundary = boundary
         self.keep_attrs = keep_attrs
 
-        absent_dims = [dim for dim in windows.keys() if dim not in self.obj.dims]
-        if absent_dims:
-            raise ValueError(
-                f"Dimensions {absent_dims!r} not found in {self.obj.__class__.__name__}."
-            )
         if not utils.is_dict_like(coord_func):
             coord_func = {d: coord_func for d in self.obj.dims}
         for c in self.obj.coords:
@@ -761,23 +756,18 @@ class Coarsen:
 class DataArrayCoarsen(Coarsen):
     __slots__ = ()
 
-    _reduce_extra_args_docstring = """"""
-
     @classmethod
-    def _reduce_method(cls, func: Callable, include_skipna: bool, numeric_only: bool):
+    def _reduce_method(cls, func):
         """
-        Return a wrapped function for injecting reduction methods.
-        see ops.inject_reduce_methods
+        Return a wrapped function for injecting numpy methods.
+        see ops.inject_coarsen_methods
         """
-        kwargs: Dict[str, Any] = {}
-        if include_skipna:
-            kwargs["skipna"] = None
 
         def wrapped_func(self, **kwargs):
             from .dataarray import DataArray
 
             reduced = self.obj.variable.coarsen(
-                self.windows, func, self.boundary, self.side, self.keep_attrs, **kwargs
+                self.windows, func, self.boundary, self.side, self.keep_attrs
             )
             coords = {}
             for c, v in self.obj.coords.items():
@@ -791,7 +781,6 @@ class DataArrayCoarsen(Coarsen):
                             self.boundary,
                             self.side,
                             self.keep_attrs,
-                            **kwargs,
                         )
                     else:
                         coords[c] = v
@@ -803,17 +792,12 @@ class DataArrayCoarsen(Coarsen):
 class DatasetCoarsen(Coarsen):
     __slots__ = ()
 
-    _reduce_extra_args_docstring = """"""
-
     @classmethod
-    def _reduce_method(cls, func: Callable, include_skipna: bool, numeric_only: bool):
+    def _reduce_method(cls, func):
         """
-        Return a wrapped function for injecting reduction methods.
-        see ops.inject_reduce_methods
+        Return a wrapped function for injecting numpy methods.
+        see ops.inject_coarsen_methods
         """
-        kwargs: Dict[str, Any] = {}
-        if include_skipna:
-            kwargs["skipna"] = None
 
         def wrapped_func(self, **kwargs):
             from .dataset import Dataset
@@ -826,18 +810,14 @@ class DatasetCoarsen(Coarsen):
             reduced = {}
             for key, da in self.obj.data_vars.items():
                 reduced[key] = da.variable.coarsen(
-                    self.windows, func, self.boundary, self.side, **kwargs
+                    self.windows, func, self.boundary, self.side
                 )
 
             coords = {}
             for c, v in self.obj.coords.items():
                 if any(d in self.windows for d in v.dims):
                     coords[c] = v.variable.coarsen(
-                        self.windows,
-                        self.coord_func[c],
-                        self.boundary,
-                        self.side,
-                        **kwargs,
+                        self.windows, self.coord_func[c], self.boundary, self.side
                     )
                 else:
                     coords[c] = v.variable
@@ -846,5 +826,5 @@ class DatasetCoarsen(Coarsen):
         return wrapped_func
 
 
-inject_reduce_methods(DataArrayCoarsen)
-inject_reduce_methods(DatasetCoarsen)
+inject_coarsen_methods(DataArrayCoarsen)
+inject_coarsen_methods(DatasetCoarsen)

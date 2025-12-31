@@ -2030,23 +2030,13 @@ class Variable(
             ),
         )
 
-    def coarsen(
-        self, windows, func, boundary="exact", side="left", keep_attrs=None, **kwargs
-    ):
+    def coarsen(self, windows, func, boundary="exact", side="left"):
         """
-        Apply reduction function.
+        Apply
         """
         windows = {k: v for k, v in windows.items() if k in self.dims}
         if not windows:
             return self.copy()
-
-        if keep_attrs is None:
-            keep_attrs = _get_keep_attrs(default=False)
-
-        if keep_attrs:
-            _attrs = self.attrs
-        else:
-            _attrs = None
 
         reshaped, axes = self._coarsen_reshape(windows, boundary, side)
         if isinstance(func, str):
@@ -2054,12 +2044,11 @@ class Variable(
             func = getattr(duck_array_ops, name, None)
             if func is None:
                 raise NameError(f"{name} is not a valid method.")
-
-        return self._replace(data=func(reshaped, axis=axes, **kwargs), attrs=_attrs)
+        return type(self)(self.dims, func(reshaped, axis=axes), self._attrs)
 
     def _coarsen_reshape(self, windows, boundary, side):
         """
-        Construct a reshaped-array for coarsen
+        Construct a reshaped-array for corsen
         """
         if not utils.is_dict_like(boundary):
             boundary = {d: boundary for d in windows.keys()}
