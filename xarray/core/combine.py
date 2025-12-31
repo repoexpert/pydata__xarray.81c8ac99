@@ -3,7 +3,6 @@ from collections import Counter
 
 import pandas as pd
 
-from . import dtypes
 from .concat import concat
 from .dataarray import DataArray
 from .dataset import Dataset
@@ -153,7 +152,6 @@ def _combine_nd(
     data_vars="all",
     coords="different",
     compat="no_conflicts",
-    fill_value=dtypes.NA,
     join="outer",
     combine_attrs="drop",
 ):
@@ -201,7 +199,6 @@ def _combine_nd(
             data_vars=data_vars,
             coords=coords,
             compat=compat,
-            fill_value=fill_value,
             join=join,
             combine_attrs=combine_attrs,
         )
@@ -215,7 +212,6 @@ def _combine_all_along_first_dim(
     data_vars,
     coords,
     compat,
-    fill_value=dtypes.NA,
     join="outer",
     combine_attrs="drop",
 ):
@@ -232,7 +228,7 @@ def _combine_all_along_first_dim(
         combined_ids = dict(sorted(group))
         datasets = combined_ids.values()
         new_combined_ids[new_id] = _combine_1d(
-            datasets, dim, compat, data_vars, coords, fill_value, join, combine_attrs
+            datasets, dim, compat, data_vars, coords, join, combine_attrs
         )
     return new_combined_ids
 
@@ -243,7 +239,6 @@ def _combine_1d(
     compat="no_conflicts",
     data_vars="all",
     coords="different",
-    fill_value=dtypes.NA,
     join="outer",
     combine_attrs="drop",
 ):
@@ -260,7 +255,6 @@ def _combine_1d(
                 data_vars=data_vars,
                 coords=coords,
                 compat=compat,
-                fill_value=fill_value,
                 join=join,
                 combine_attrs=combine_attrs,
             )
@@ -279,7 +273,6 @@ def _combine_1d(
         combined = merge(
             datasets,
             compat=compat,
-            fill_value=fill_value,
             join=join,
             combine_attrs=combine_attrs,
         )
@@ -299,7 +292,6 @@ def _nested_combine(
     data_vars,
     coords,
     ids,
-    fill_value=dtypes.NA,
     join="outer",
     combine_attrs="drop",
 ):
@@ -327,7 +319,6 @@ def _nested_combine(
         compat=compat,
         data_vars=data_vars,
         coords=coords,
-        fill_value=fill_value,
         join=join,
         combine_attrs=combine_attrs,
     )
@@ -340,7 +331,6 @@ def combine_nested(
     compat="no_conflicts",
     data_vars="all",
     coords="different",
-    fill_value=dtypes.NA,
     join="outer",
     combine_attrs="drop",
 ):
@@ -395,10 +385,6 @@ def combine_nested(
         Details are in the documentation of concat
     coords : {"minimal", "different", "all" or list of str}, optional
         Details are in the documentation of concat
-    fill_value : scalar or dict-like, optional
-        Value to use for newly missing values. If a dict-like, maps
-        variable names to fill values. Use a data array's name to
-        refer to its values.
     join : {"outer", "inner", "left", "right", "exact"}, optional
         String indicating how to combine differing indexes
         (excluding concat_dim) in objects
@@ -530,7 +516,6 @@ def combine_nested(
         data_vars=data_vars,
         coords=coords,
         ids=False,
-        fill_value=fill_value,
         join=join,
         combine_attrs=combine_attrs,
     )
@@ -545,7 +530,6 @@ def combine_by_coords(
     compat="no_conflicts",
     data_vars="all",
     coords="different",
-    fill_value=dtypes.NA,
     join="outer",
     combine_attrs="no_conflicts",
 ):
@@ -607,11 +591,6 @@ def combine_by_coords(
         If objects are DataArrays, `data_vars` must be "all".
     coords : {"minimal", "different", "all"} or list of str, optional
         As per the "data_vars" kwarg, but for coordinate variables.
-    fill_value : scalar or dict-like, optional
-        Value to use for newly missing values. If a dict-like, maps
-        variable names to fill values. Use a data array's name to
-        refer to its values. If None, raises a ValueError if
-        the passed Datasets do not create a complete hypercube.
     join : {"outer", "inner", "left", "right", "exact"}, optional
         String indicating how to combine differing indexes
         (excluding concat_dim) in objects
@@ -761,13 +740,8 @@ def combine_by_coords(
             list(datasets_with_same_vars)
         )
 
-        if fill_value is None:
-            # check that datasets form complete hypercube
-            _check_shape_tile_ids(combined_ids)
-        else:
-            # check only that all datasets have same dimension depth for these
-            # vars
-            _check_dimension_depth_tile_ids(combined_ids)
+        # check that datasets form complete hypercube
+        _check_shape_tile_ids(combined_ids)
 
         # Concatenate along all of concat_dims one by one to create single ds
         concatenated = _combine_nd(
@@ -776,7 +750,6 @@ def combine_by_coords(
             data_vars=data_vars,
             coords=coords,
             compat=compat,
-            fill_value=fill_value,
             join=join,
             combine_attrs=combine_attrs,
         )
@@ -794,7 +767,6 @@ def combine_by_coords(
     return merge(
         concatenated_grouped_by_data_vars,
         compat=compat,
-        fill_value=fill_value,
         join=join,
         combine_attrs=combine_attrs,
     )
