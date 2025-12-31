@@ -109,8 +109,8 @@ def _infer_coords_and_dims(
                 # deprecated in GH993, removed in GH1539
                 raise ValueError(
                     "inferring DataArray dimensions from "
-                    "dictionary like ``coords`` is no longer "
-                    "supported. Use an explicit list of "
+                    "dictionary like ``coords`` has been "
+                    "deprecated. Use an explicit list of "
                     "``dims`` instead."
                 )
             for n, (dim, coord) in enumerate(zip(dims, coords)):
@@ -154,13 +154,6 @@ def _infer_coords_and_dims(
                     "length %s on the data but length %s on "
                     "coordinate %r" % (d, sizes[d], s, k)
                 )
-
-        if k in sizes and v.shape != (sizes[k],):
-            raise ValueError(
-                "coordinate %r is a DataArray dimension, but "
-                "it has shape %r rather than expected shape %r "
-                "matching the dimension size" % (k, v.shape, (sizes[k],))
-            )
 
     assert_unique_multiindex_level_names(new_coords)
 

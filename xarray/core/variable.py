@@ -129,7 +129,7 @@ def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
             )
     elif utils.is_scalar(obj):
         obj = Variable([], obj)
-    elif isinstance(obj, (pd.Index, IndexVariable)) and obj.name is not None:
+    elif (isinstance(obj, (pd.Index, IndexVariable)) and obj.name is not None):
         obj = Variable(obj.name, obj)
     elif isinstance(obj, (set, dict)):
         raise TypeError("variable {!r} has invalid type {!r}".format(name, type(obj)))
