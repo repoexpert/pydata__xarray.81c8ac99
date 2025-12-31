@@ -18,16 +18,12 @@ import pandas as pd
 from . import formatting, indexing
 from .indexes import Indexes
 from .merge import merge_coordinates_without_align, merge_coords
-from .utils import Frozen, ReprObject, either_dict_or_kwargs
+from .utils import Frozen, either_dict_or_kwargs
 from .variable import Variable
 
 if TYPE_CHECKING:
     from .dataarray import DataArray
     from .dataset import Dataset
-
-# Used as the key corresponding to a DataArray's variable when converting
-# arbitrary DataArray objects to datasets
-_THIS_ARRAY = ReprObject("<this-array>")
 
 
 class Coordinates(Mapping[Hashable, "DataArray"]):
@@ -287,9 +283,7 @@ class DataArrayCoordinates(Coordinates):
     ) -> None:
         from .dataset import calculate_dimensions
 
-        coords_plus_data = coords.copy()
-        coords_plus_data[_THIS_ARRAY] = self._data.variable
-        dims = calculate_dimensions(coords_plus_data)
+        dims = calculate_dimensions(coords)
         if not set(dims) <= set(self.dims):
             raise ValueError(
                 "cannot add coordinates with new dimensions to a DataArray"
