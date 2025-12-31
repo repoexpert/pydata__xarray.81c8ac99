@@ -259,7 +259,6 @@ def _combine_1d(
                 dim=concat_dim,
                 data_vars=data_vars,
                 coords=coords,
-                compat=compat,
                 fill_value=fill_value,
                 join=join,
                 combine_attrs=combine_attrs,
@@ -378,7 +377,7 @@ def combine_nested(
         Must be the same length as the depth of the list passed to
         ``datasets``.
     compat : {"identical", "equals", "broadcast_equals", \
-              "no_conflicts", "override"}, optional
+              "no_conflicts"}, optional
         String indicating how to compare variables of the same name for
         potential merge conflicts:
 
@@ -390,7 +389,6 @@ def combine_nested(
         - "no_conflicts": only values which are not null in both datasets
           must be equal. The returned dataset then contains the combination
           of all non-null values.
-        - "override": skip comparing and pick variable from first dataset
     data_vars : {"minimal", "different", "all" or list of str}, optional
         Details are in the documentation of concat
     coords : {"minimal", "different", "all" or list of str}, optional
@@ -577,7 +575,7 @@ def combine_by_coords(
     ----------
     datasets : sequence of xarray.Dataset
         Dataset objects to combine.
-    compat : {"identical", "equals", "broadcast_equals", "no_conflicts", "override"}, optional
+    compat : {"identical", "equals", "broadcast_equals", "no_conflicts"}, optional
         String indicating how to compare variables of the same name for
         potential conflicts:
 
@@ -589,7 +587,6 @@ def combine_by_coords(
         - "no_conflicts": only values which are not null in both datasets
           must be equal. The returned dataset then contains the combination
           of all non-null values.
-        - "override": skip comparing and pick variable from first dataset
     data_vars : {"minimal", "different", "all" or list of str}, optional
         These data variables will be concatenated together:
 
@@ -775,7 +772,6 @@ def combine_by_coords(
             concat_dims=concat_dims,
             data_vars=data_vars,
             coords=coords,
-            compat=compat,
             fill_value=fill_value,
             join=join,
             combine_attrs=combine_attrs,

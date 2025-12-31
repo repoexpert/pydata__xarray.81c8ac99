@@ -51,7 +51,6 @@ _VALID_COMPAT = Frozen(
         "broadcast_equals": 2,
         "minimal": 3,
         "no_conflicts": 4,
-        "override": 5,
     }
 )
 
@@ -81,7 +80,6 @@ def unique_variable(
     name: Hashable,
     variables: List[Variable],
     compat: str = "broadcast_equals",
-    equals: bool = None,
 ) -> Variable:
     """Return the unique variable from a list of variables or raise MergeError.
 
@@ -92,10 +90,8 @@ def unique_variable(
     variables : list of Variable
         List of Variable objects, all of which go by the same name in different
         inputs.
-    compat : {"identical", "equals", "broadcast_equals", "no_conflicts", "override"}, optional
+    compat : {"identical", "equals", "broadcast_equals", "no_conflicts"}, optional
         Type of equality check to use.
-    equals : None or bool, optional
-        corresponding to result of compat test
 
     Returns
     -------
@@ -106,46 +102,30 @@ def unique_variable(
     MergeError: if any of the variables are not equal.
     """
     out = variables[0]
+    if len(variables) > 1:
+        combine_method = None
 
-    if len(variables) == 1 or compat == "override":
-        return out
+        if compat == "minimal":
+            compat = "broadcast_equals"
 
-    combine_method = None
+        if compat == "broadcast_equals":
+            dim_lengths = broadcast_dimension_size(variables)
+            out = out.set_dims(dim_lengths)
 
-    if compat == "minimal":
-        compat = "broadcast_equals"
+        if compat == "no_conflicts":
+            combine_method = "fillna"
 
-    if compat == "broadcast_equals":
-        dim_lengths = broadcast_dimension_size(variables)
-        out = out.set_dims(dim_lengths)
-
-    if compat == "no_conflicts":
-        combine_method = "fillna"
-
-    if equals is None:
-        # first check without comparing values i.e. no computes
         for var in variables[1:]:
-            equals = getattr(out, compat)(var, equiv=lazy_array_equiv)
-            if equals is not True:
-                break
-
-        if equals is None:
-            # now compare values with minimum number of computes
-            out = out.compute()
-            for var in variables[1:]:
-                equals = getattr(out, compat)(var)
-                if not equals:
-                    break
-
-    if not equals:
-        raise MergeError(
-            f"conflicting values for variable {name!r} on objects to be combined. "
-            "You can skip this check by specifying compat='override'."
-        )
-
-    if combine_method:
-        for var in variables[1:]:
-            out = getattr(out, combine_method)(var)
+            if not getattr(out, compat)(var):
+                raise MergeError(
+                    "conflicting values for variable %r on "
+                    "objects to be combined:\n"
+                    "first value: %r\nsecond value: %r" % (name, out, var)
+                )
+            if combine_method:
+                # TODO: add preservation of attrs into fillna
+                out = getattr(out, combine_method)(var)
+                out.attrs = var.attrs
 
     return out
 
@@ -552,7 +532,7 @@ def merge_core(
     ----------
     objects : list of mapping
         All values must be convertable to labeled arrays.
-    compat : {"identical", "equals", "broadcast_equals", "no_conflicts", "override"}, optional
+    compat : {"identical", "equals", "broadcast_equals", "no_conflicts"}, optional
         Compatibility checks to use when merging variables.
     join : {"outer", "inner", "left", "right"}, optional
         How to combine objects with different indexes.
@@ -639,7 +619,7 @@ def merge(
     objects : iterable of Dataset or iterable of DataArray or iterable of dict-like
         Merge together all variables from these objects. If any of them are
         DataArray objects, they must have a name.
-    compat : {"identical", "equals", "broadcast_equals", "no_conflicts", "override"}, optional
+    compat : {"identical", "equals", "broadcast_equals", "no_conflicts"}, optional
         String indicating how to compare variables of the same name for
         potential conflicts:
 
@@ -651,7 +631,6 @@ def merge(
         - "no_conflicts": only values which are not null in both datasets
           must be equal. The returned dataset then contains the combination
           of all non-null values.
-        - "override": skip comparing and pick variable from first dataset
     join : {"outer", "inner", "left", "right", "exact"}, optional
         String indicating how to combine differing indexes in objects.
 

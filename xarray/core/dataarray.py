@@ -1824,8 +1824,8 @@ class DataArray(AbstractArray, DataWithCoords):
         obj : DataArray
             Another DataArray, with this data but replaced coordinates.
 
-        Examples
-        --------
+        Example
+        -------
         >>> arr = xr.DataArray(
         ...     data=np.ones((2, 3)),
         ...     dims=["x", "y"],
