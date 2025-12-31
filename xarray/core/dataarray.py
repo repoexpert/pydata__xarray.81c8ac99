@@ -1652,43 +1652,38 @@ class DataArray(AbstractArray, DataWithCoords):
         )
         return self._from_temp_dataset(ds)
 
-    def rename(
-        self,
-        new_name_or_name_dict: Union[Hashable, Mapping[Hashable, Hashable]] = None,
-        **names: Hashable,
-    ) -> "DataArray":
-        """Returns a new DataArray with renamed coordinates or a new name.
+    def rename(self, new_name_or_name_dict):
+        """Returns a new DataArray with renamed coordinates and/or a new name.
+
 
         Parameters
         ----------
-        new_name_or_name_dict : str or dict-like, optional
-            If the argument is dict-like, it used as a mapping from old
-            names to new names for coordinates. Otherwise, use the argument
-            as the new name for this array.
-        **names : hashable, optional
-            The keyword arguments form of a mapping from old names to
-            new names for coordinates.
-            One of new_name_or_name_dict or names must be provided.
+        new_name_or_name_dict : str or dict-like
+            If the argument is dict-like, it it used as a mapping from old
+            names to new names for coordinates (and/or this array itself).
+            Otherwise, use the argument as the new name for this array.
+
 
         Returns
         -------
         renamed : DataArray
             Renamed array or array with renamed coordinates.
 
+
         See Also
         --------
         Dataset.rename
         DataArray.swap_dims
         """
-        if names or utils.is_dict_like(new_name_or_name_dict):
-            new_name_or_name_dict = cast(
-                Mapping[Hashable, Hashable], new_name_or_name_dict
-            )
-            name_dict = either_dict_or_kwargs(new_name_or_name_dict, names, "rename")
+        if utils.is_dict_like(new_name_or_name_dict):
+            name_dict = new_name_or_name_dict.copy()
+            if self.name in self.dims:
+                name = name_dict.get(self.name, self.name)
+            else:
+                name = name_dict.pop(self.name, self.name)
             dataset = self._to_temp_dataset().rename(name_dict)
-            return self._from_temp_dataset(dataset)
+            return self._from_temp_dataset(dataset, name)
         else:
-            new_name_or_name_dict = cast(Hashable, new_name_or_name_dict)
             return self._replace(name=new_name_or_name_dict)
 
     def swap_dims(self, dims_dict: Mapping[Hashable, Hashable]) -> "DataArray":
