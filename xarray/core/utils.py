@@ -663,7 +663,7 @@ def decode_numpy_dict_values(attrs: Mapping[K, V]) -> Dict[K, V]:
         if isinstance(v, np.ndarray):
             attrs[k] = v.tolist()
         elif isinstance(v, np.generic):
-            attrs[k] = v.item()
+            attrs[k] = np.asscalar(v)
     return attrs
 
 
