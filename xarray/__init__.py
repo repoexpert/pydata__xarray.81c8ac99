@@ -27,7 +27,6 @@ from .core.merge import MergeError, merge
 from .core.options import set_options
 from .core.parallel import map_blocks
 from .core.variable import Coordinate, IndexVariable, Variable, as_variable
-from .util.print_versions import show_versions
 
 try:
     __version__ = pkg_resources.get_distribution("xarray").version
