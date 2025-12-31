@@ -76,7 +76,7 @@ def _get_keep_attrs(default):
 
 
 class set_options:
-    """Set options for xarray in a controlled context.
+    """Set global state within a controlled context
 
     Currently supported options:
 
@@ -126,34 +126,11 @@ class set_options:
     """
 
     def __init__(self, **kwargs):
-        self.old = {}
-        for k, v in kwargs.items():
-            if k not in OPTIONS:
-                raise ValueError(
-                    "argument name %r is not in the set of valid options %r"
-                    % (k, set(OPTIONS))
-                )
-            if k in _VALIDATORS and not _VALIDATORS[k](v):
-                if k == ARITHMETIC_JOIN:
-                    expected = f"Expected one of {_JOIN_OPTIONS!r}"
-                elif k == DISPLAY_STYLE:
-                    expected = f"Expected one of {_DISPLAY_OPTIONS!r}"
-                else:
-                    expected = ""
-                raise ValueError(
-                    f"option {k!r} given an invalid value: {v!r}. " + expected
-                )
-            self.old[k] = OPTIONS[k]
-        self._apply_update(kwargs)
-
-    def _apply_update(self, options_dict):
-        for k, v in options_dict.items():
-            if k in _SETTERS:
-                _SETTERS[k](v)
-        OPTIONS.update(options_dict)
+        self.old = OPTIONS.copy()
+        OPTIONS.update(kwargs)
 
     def __enter__(self):
         return
 
     def __exit__(self, type, value, traceback):
-        self._apply_update(self.old)
+        OPTIONS.update(self.old)
