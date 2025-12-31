@@ -118,7 +118,7 @@ def maybe_default_fill_value(var):
 
 def maybe_encode_bools(var):
     if (
-        (var.dtype == bool)
+        (var.dtype == np.bool)
         and ("dtype" not in var.encoding)
         and ("dtype" not in var.attrs)
     ):
@@ -548,6 +548,7 @@ def decode_cf(
     drop_variables : str or iterable, optional
         A variable or list of variables to exclude from being parsed from the
         dataset. This may be useful to drop variables with problems or
+
         inconsistent values.
     use_cftime : bool, optional
         Only relevant if encoded dates come from a standard calendar
