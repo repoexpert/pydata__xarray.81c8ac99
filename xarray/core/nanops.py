@@ -1,8 +1,6 @@
-import warnings
-
 import numpy as np
 
-from . import dtypes, nputils, utils
+from . import dtypes, nputils
 from .duck_array_ops import _dask_or_eager_func, count, fillna, isnull, where_method
 from .pycompat import dask_array_type
 
@@ -65,10 +63,8 @@ def _nan_minmax_object(func, fill_value, value, axis=None, **kwargs):
     filled_value = fillna(value, fill_value)
     data = getattr(np, func)(filled_value, axis=axis, **kwargs)
     if not hasattr(data, "dtype"):  # scalar case
-        data = fill_value if valid_count == 0 else data
-        # we've computed a single min, max value of type object.
-        # don't let np.array turn a tuple back into an array
-        return utils.to_0d_object_array(data)
+        data = dtypes.fill_value(value.dtype) if valid_count == 0 else data
+        return np.array(data, dtype=value.dtype)
     return where_method(data, valid_count != 0)
 
 
