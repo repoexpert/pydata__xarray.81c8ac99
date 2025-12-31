@@ -267,7 +267,6 @@ def decode_cf_variable(
     decode_times=True,
     decode_endianness=True,
     stack_char_dim=True,
-    use_cftime=None,
     decode_timedelta=None,
 ):
     """
@@ -299,16 +298,6 @@ def decode_cf_variable(
         Whether to stack characters into bytes along the last dimension of this
         array. Passed as an argument because we need to look at the full
         dataset to figure out if this is appropriate.
-    use_cftime : bool, optional
-        Only relevant if encoded dates come from a standard calendar
-        (e.g. "gregorian", "proleptic_gregorian", "standard", or not
-        specified).  If None (default), attempt to decode times to
-        ``np.datetime64[ns]`` objects; if this is not possible, decode times to
-        ``cftime.datetime`` objects. If True, always decode times to
-        ``cftime.datetime`` objects, regardless of whether or not they can be
-        represented using ``np.datetime64[ns]`` objects.  If False, always
-        decode times to ``np.datetime64[ns]`` objects; if this is not possible
-        raise an error.
 
     Returns
     -------
@@ -337,7 +326,7 @@ def decode_cf_variable(
     if decode_timedelta:
         var = times.CFTimedeltaCoder().decode(var, name=name)
     if decode_times:
-        var = times.CFDatetimeCoder(use_cftime=use_cftime).decode(var, name=name)
+        var = times.CFDatetimeCoder().decode(var, name=name)
 
     dimensions, data, attributes, encoding = variables.unpack_for_decoding(var)
     # TODO(shoyer): convert everything below to use coders
@@ -445,7 +434,6 @@ def decode_cf_variables(
     decode_times=True,
     decode_coords=True,
     drop_variables=None,
-    use_cftime=None,
     decode_timedelta=None,
 ):
     """
@@ -496,7 +484,6 @@ def decode_cf_variables(
             mask_and_scale=mask_and_scale,
             decode_times=decode_times,
             stack_char_dim=stack_char_dim,
-            use_cftime=use_cftime,
             decode_timedelta=decode_timedelta,
         )
         if decode_coords:
@@ -523,7 +510,6 @@ def decode_cf(
     decode_times=True,
     decode_coords=True,
     drop_variables=None,
-    use_cftime=None,
     decode_timedelta=None,
 ):
     """Decode the given Dataset or Datastore according to CF conventions into
@@ -549,16 +535,6 @@ def decode_cf(
         A variable or list of variables to exclude from being parsed from the
         dataset. This may be useful to drop variables with problems or
         inconsistent values.
-    use_cftime : bool, optional
-        Only relevant if encoded dates come from a standard calendar
-        (e.g. "gregorian", "proleptic_gregorian", "standard", or not
-        specified).  If None (default), attempt to decode times to
-        ``np.datetime64[ns]`` objects; if this is not possible, decode times to
-        ``cftime.datetime`` objects. If True, always decode times to
-        ``cftime.datetime`` objects, regardless of whether or not they can be
-        represented using ``np.datetime64[ns]`` objects.  If False, always
-        decode times to ``np.datetime64[ns]`` objects; if this is not possible
-        raise an error.
     decode_timedelta : bool, optional
         If True, decode variables and coordinates with time units in
         {"days", "hours", "minutes", "seconds", "milliseconds", "microseconds"}
@@ -594,7 +570,6 @@ def decode_cf(
         decode_times,
         decode_coords,
         drop_variables=drop_variables,
-        use_cftime=use_cftime,
         decode_timedelta=decode_timedelta,
     )
     ds = Dataset(vars, attrs=attrs)

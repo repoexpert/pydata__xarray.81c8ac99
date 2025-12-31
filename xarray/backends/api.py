@@ -318,7 +318,6 @@ def open_dataset(
     cache=None,
     drop_variables=None,
     backend_kwargs=None,
-    use_cftime=None,
     decode_timedelta=None,
 ):
     """Open and decode a dataset from a file or file-like object.
@@ -385,21 +384,12 @@ def open_dataset(
     drop_variables: str or iterable, optional
         A variable or list of variables to exclude from being parsed from the
         dataset. This may be useful to drop variables with problems or
+
         inconsistent values.
     backend_kwargs: dict, optional
         A dictionary of keyword arguments to pass on to the backend. This
         may be useful when backend options would improve performance or
         allow user control of dataset processing.
-    use_cftime: bool, optional
-        Only relevant if encoded dates come from a standard calendar
-        (e.g. "gregorian", "proleptic_gregorian", "standard", or not
-        specified).  If None (default), attempt to decode times to
-        ``np.datetime64[ns]`` objects; if this is not possible, decode times to
-        ``cftime.datetime`` objects. If True, always decode times to
-        ``cftime.datetime`` objects, regardless of whether or not they can be
-        represented using ``np.datetime64[ns]`` objects.  If False, always
-        decode times to ``np.datetime64[ns]`` objects; if this is not possible
-        raise an error.
     decode_timedelta : bool, optional
         If True, decode variables and coordinates with time units in
         {"days", "hours", "minutes", "seconds", "milliseconds", "microseconds"}
@@ -452,7 +442,6 @@ def open_dataset(
             concat_characters=concat_characters,
             decode_coords=decode_coords,
             drop_variables=drop_variables,
-            use_cftime=use_cftime,
             decode_timedelta=decode_timedelta,
         )
 
@@ -479,7 +468,6 @@ def open_dataset(
                 engine,
                 chunks,
                 drop_variables,
-                use_cftime,
                 decode_timedelta,
             )
             name_prefix = "open_dataset-%s" % token
@@ -573,7 +561,6 @@ def open_dataarray(
     cache=None,
     drop_variables=None,
     backend_kwargs=None,
-    use_cftime=None,
     decode_timedelta=None,
 ):
     """Open an DataArray from a file or file-like object containing a single
@@ -644,16 +631,6 @@ def open_dataarray(
         A dictionary of keyword arguments to pass on to the backend. This
         may be useful when backend options would improve performance or
         allow user control of dataset processing.
-    use_cftime: bool, optional
-        Only relevant if encoded dates come from a standard calendar
-        (e.g. "gregorian", "proleptic_gregorian", "standard", or not
-        specified).  If None (default), attempt to decode times to
-        ``np.datetime64[ns]`` objects; if this is not possible, decode times to
-        ``cftime.datetime`` objects. If True, always decode times to
-        ``cftime.datetime`` objects, regardless of whether or not they can be
-        represented using ``np.datetime64[ns]`` objects.  If False, always
-        decode times to ``np.datetime64[ns]`` objects; if this is not possible
-        raise an error.
     decode_timedelta : bool, optional
         If True, decode variables and coordinates with time units in
         {"days", "hours", "minutes", "seconds", "milliseconds", "microseconds"}
@@ -688,7 +665,6 @@ def open_dataarray(
         cache=cache,
         drop_variables=drop_variables,
         backend_kwargs=backend_kwargs,
-        use_cftime=use_cftime,
         decode_timedelta=decode_timedelta,
     )
 
