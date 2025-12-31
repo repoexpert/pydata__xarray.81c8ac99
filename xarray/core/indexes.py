@@ -22,8 +22,6 @@ def remove_unused_levels_categories(index: pd.Index) -> pd.Index:
             for i, level in enumerate(index.levels):
                 if isinstance(level, pd.CategoricalIndex):
                     level = level[index.codes[i]].remove_unused_categories()
-                else:
-                    level = level[index.codes[i]]
                 levels.append(level)
             # TODO: calling from_array() reorders MultiIndex levels. It would
             # be best to avoid this, if possible, e.g., by using
