@@ -1005,18 +1005,7 @@ class DataArray(AbstractArray, DataWithCoords):
         """
         return self.variable.chunks
 
-    def chunk(
-        self,
-        chunks: Union[
-            Number,
-            Tuple[Number, ...],
-            Tuple[Tuple[Number, ...], ...],
-            Mapping[Hashable, Union[None, Number, Tuple[Number, ...]]],
-        ] = {},  # {} even though it's technically unsafe, is being used intentionally here (#4667)
-        name_prefix: str = "xarray-",
-        token: str = None,
-        lock: bool = False,
-    ) -> "DataArray":
+    def chunk(self, chunks=None):
         """Coerce this array's data into a dask arrays with the given chunks.
 
         If this variable is a non-dask array, it will be converted to dask
@@ -1029,16 +1018,9 @@ class DataArray(AbstractArray, DataWithCoords):
 
         Parameters
         ----------
-        chunks : int, tuple of int or mapping of hashable to int, optional
+        chunks : int, tuple or dict, optional
             Chunk sizes along each dimension, e.g., ``5``, ``(5, 5)`` or
             ``{'x': 5, 'y': 5}``.
-        name_prefix : str, optional
-            Prefix for the name of the new dask array.
-        token : str, optional
-            Token uniquely identifying this array.
-        lock : optional
-            Passed on to :py:func:`dask.array.from_array`, if the array is not
-            already as dask array.
 
         Returns
         -------
@@ -1047,18 +1029,10 @@ class DataArray(AbstractArray, DataWithCoords):
         if isinstance(chunks, (tuple, list)):
             chunks = dict(zip(self.dims, chunks))
 
-        ds = self._to_temp_dataset().chunk(
-            chunks, name_prefix=name_prefix, token=token, lock=lock
-        )
+        ds = self._to_temp_dataset().chunk(chunks)
         return self._from_temp_dataset(ds)
 
-    def isel(
-        self,
-        indexers: Mapping[Hashable, Any] = None,
-        drop: bool = False,
-        missing_dims: str = "raise",
-        **indexers_kwargs: Any,
-    ) -> "DataArray":
+    def isel(self, drop=False, **indexers):
         """Return a new DataArray whose data is given by integer indexing
         along the specified dimension(s).
 
