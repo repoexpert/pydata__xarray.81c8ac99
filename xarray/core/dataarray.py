@@ -537,7 +537,6 @@ class DataArray(AbstractArray, DataWithCoords):
     def to_dataset(
         self,
         dim: Hashable = None,
-        *,
         name: Hashable = None,
         promote_attrs: bool = False,
     ) -> Dataset:
@@ -560,9 +559,15 @@ class DataArray(AbstractArray, DataWithCoords):
         dataset : Dataset
         """
         if dim is not None and dim not in self.dims:
-            raise TypeError(
-                f"{dim} is not a dim. If supplying a ``name``, pass as a kwarg."
+            warnings.warn(
+                "the order of the arguments on DataArray.to_dataset "
+                "has changed; you now need to supply ``name`` as "
+                "a keyword argument",
+                FutureWarning,
+                stacklevel=2,
             )
+            name = dim
+            dim = None
 
         if dim is not None:
             if name is not None:

@@ -1,5 +1,6 @@
 import functools
 import operator
+import warnings
 from collections import defaultdict
 from contextlib import suppress
 from typing import (
@@ -551,9 +552,14 @@ def reindex_variables(
 
     for dim, indexer in indexers.items():
         if isinstance(indexer, DataArray) and indexer.dims != (dim,):
-            raise ValueError(
+            warnings.warn(
                 "Indexer has dimensions {:s} that are different "
-                "from that to be indexed along {:s}".format(str(indexer.dims), dim)
+                "from that to be indexed along {:s}. "
+                "This will behave differently in the future.".format(
+                    str(indexer.dims), dim
+                ),
+                FutureWarning,
+                stacklevel=3,
             )
 
         target = new_indexes[dim] = utils.safe_cast_to_index(indexers[dim])
@@ -750,3 +756,14 @@ def broadcast(*args, exclude=None):
         result.append(_broadcast_helper(arg, exclude, dims_map, common_coords))
 
     return tuple(result)
+
+
+def broadcast_arrays(*args):
+    import warnings
+
+    warnings.warn(
+        "xarray.broadcast_arrays is deprecated: use " "xarray.broadcast instead",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return broadcast(*args)
