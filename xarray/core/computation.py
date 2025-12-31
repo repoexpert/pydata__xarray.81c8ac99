@@ -260,11 +260,7 @@ def apply_dataarray_vfunc(
             args, join=join, copy=False, exclude=exclude_dims, raise_on_invalid=False
         )
 
-    if keep_attrs:
-        first_obj = _first_of_type(args, DataArray)
-        name = first_obj.name
-    else:
-        name = result_name(args)
+    name = result_name(args)
     result_coords = build_output_coords(args, signature, exclude_dims)
 
     data_vars = [getattr(a, "variable", a) for a in args]
@@ -1132,7 +1128,6 @@ def apply_ufunc(
             signature=signature,
             join=join,
             exclude_dims=exclude_dims,
-            keep_attrs=keep_attrs,
         )
     # feed Variables directly through apply_variable_ufunc
     elif any(isinstance(a, Variable) for a in args):
