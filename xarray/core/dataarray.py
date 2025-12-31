@@ -35,7 +35,7 @@ from . import (
     utils,
     weighted,
 )
-from .accessor_dt import CombinedDatetimelikeAccessor
+from .accessor_dt import DatetimeAccessor
 from .accessor_str import StringAccessor
 from .alignment import (
     _broadcast_helper,
@@ -359,7 +359,7 @@ class DataArray(AbstractArray, DataWithCoords):
     _resample_cls = resample.DataArrayResample
     _weighted_cls = weighted.DataArrayWeighted
 
-    dt = utils.UncachedAccessor(CombinedDatetimelikeAccessor)
+    dt = property(DatetimeAccessor)
 
     def __init__(
         self,
