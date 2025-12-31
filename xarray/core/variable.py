@@ -966,7 +966,13 @@ class Variable(
                 data = indexing.MemoryCachedArray(data.array)
 
             if deep:
-                data = copy.deepcopy(data)
+                if hasattr(data, "__array_function__") or isinstance(
+                    data, dask_array_type
+                ):
+                    data = data.copy()
+                elif not isinstance(data, PandasIndexAdapter):
+                    # pandas.Index is immutable
+                    data = np.array(data)
 
         else:
             data = as_compatible_data(data)
