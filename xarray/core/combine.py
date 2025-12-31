@@ -115,12 +115,11 @@ def _infer_concat_order_from_coords(datasets):
     return combined_ids, concat_dims
 
 
-def _check_dimension_depth_tile_ids(combined_tile_ids):
-    """
-    Check all tuples are the same length, i.e. check that all lists are
-    nested to the same depth.
-    """
+def _check_shape_tile_ids(combined_tile_ids):
     tile_ids = combined_tile_ids.keys()
+
+    # Check all tuples are the same length
+    # i.e. check that all lists are nested to the same depth
     nesting_depths = [len(tile_id) for tile_id in tile_ids]
     if not nesting_depths:
         nesting_depths = [0]
@@ -129,13 +128,8 @@ def _check_dimension_depth_tile_ids(combined_tile_ids):
             "The supplied objects do not form a hypercube because"
             " sub-lists do not have consistent depths"
         )
-    # return these just to be reused in _check_shape_tile_ids
-    return tile_ids, nesting_depths
 
-
-def _check_shape_tile_ids(combined_tile_ids):
-    """Check all lists along one dimension are same length."""
-    tile_ids, nesting_depths = _check_dimension_depth_tile_ids(combined_tile_ids)
+    # Check all lists along one dimension are same length
     for dim in range(nesting_depths[0]):
         indices_along_dim = [tile_id[dim] for tile_id in tile_ids]
         occurrences = Counter(indices_along_dim)
@@ -607,11 +601,8 @@ def combine_by_coords(
         If objects are DataArrays, `data_vars` must be "all".
     coords : {"minimal", "different", "all"} or list of str, optional
         As per the "data_vars" kwarg, but for coordinate variables.
-    fill_value : scalar or dict-like, optional
-        Value to use for newly missing values. If a dict-like, maps
-        variable names to fill values. Use a data array's name to
-        refer to its values. If None, raises a ValueError if
-        the passed Datasets do not create a complete hypercube.
+    fill_value : scalar, optional
+        Value to use for newly missing values
     join : {"outer", "inner", "left", "right", "exact"}, optional
         String indicating how to combine differing indexes
         (excluding concat_dim) in objects
@@ -737,16 +728,6 @@ def combine_by_coords(
     Data variables:
         temperature    (y, x) float64 10.98 14.3 12.06 10.9 ... 18.89 10.44 8.293
         precipitation  (y, x) float64 0.4376 0.8918 0.9637 ... 0.5684 0.01879 0.6176
-
-    >>> xr.combine_by_coords([x1, x2, x3])
-    <xarray.Dataset>
-    Dimensions:        (x: 6, y: 4)
-    Coordinates:
-      * x              (x) int64 10 20 30 40 50 60
-      * y              (y) int64 0 1 2 3
-    Data variables:
-        temperature    (y, x) float64 10.98 14.3 12.06 nan ... 18.89 10.44 8.293
-        precipitation  (y, x) float64 0.4376 0.8918 0.9637 ... 0.5684 0.01879 0.6176
     """
 
     # Group by data vars
@@ -761,13 +742,7 @@ def combine_by_coords(
             list(datasets_with_same_vars)
         )
 
-        if fill_value is None:
-            # check that datasets form complete hypercube
-            _check_shape_tile_ids(combined_ids)
-        else:
-            # check only that all datasets have same dimension depth for these
-            # vars
-            _check_dimension_depth_tile_ids(combined_ids)
+        _check_shape_tile_ids(combined_ids)
 
         # Concatenate along all of concat_dims one by one to create single ds
         concatenated = _combine_nd(
