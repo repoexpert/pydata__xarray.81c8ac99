@@ -103,12 +103,13 @@ def multiindex_from_product_levels(
 ) -> pd.MultiIndex:
     """Creating a MultiIndex from a product without refactorizing levels.
 
-    Keeping levels the same gives back the original labels when we unstack.
+    Keeping levels the same is faster, and also gives back the original labels
+    when we unstack.
 
     Parameters
     ----------
-    levels : sequence of pd.Index
-        Values for each MultiIndex level.
+    levels : sequence of arrays
+        Unique labels for each level.
     names : sequence of str, optional
         Names for each level.
 
@@ -116,11 +117,8 @@ def multiindex_from_product_levels(
     -------
     pandas.MultiIndex
     """
-    if any(not isinstance(lev, pd.Index) for lev in levels):
-        raise TypeError("levels must be a list of pd.Index objects")
-
-    split_labels, levels = zip(*[lev.factorize() for lev in levels])
-    labels_mesh = np.meshgrid(*split_labels, indexing="ij")
+    labels_mesh = np.meshgrid(*[np.arange(len(lev)) for lev in levels],
+                              indexing='ij')
     labels = [x.ravel() for x in labels_mesh]
     return pd.MultiIndex(levels, labels, sortorder=0, names=names)
 
