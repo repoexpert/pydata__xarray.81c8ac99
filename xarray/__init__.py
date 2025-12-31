@@ -1,4 +1,4 @@
-import pkg_resources
+from ._version import get_versions
 
 from . import testing, tutorial, ufuncs
 from .backends.api import (
@@ -29,12 +29,8 @@ from .core.parallel import map_blocks
 from .core.variable import Coordinate, IndexVariable, Variable, as_variable
 from .util.print_versions import show_versions
 
-try:
-    __version__ = pkg_resources.get_distribution("xarray").version
-except Exception:
-    # Local copy or not installed with setuptools.
-    # Disable minimum version checks on downstream libraries.
-    __version__ = "999"
+__version__ = get_versions()["version"]
+del get_versions
 
 # A hardcoded __all__ variable is necessary to appease
 # `mypy --strict` running in projects that import xarray.
