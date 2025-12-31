@@ -477,21 +477,6 @@ def _extract_indexes_from_coords(coords):
             yield name, variable.to_index()
 
 
-def assert_valid_explicit_coords(variables, dims, explicit_coords):
-    """Validate explicit coordinate names/dims.
-
-    Raise a MergeError if an explicit coord shares a name with a dimension
-    but is comprised of arbitrary dimensions.
-    """
-    for coord_name in explicit_coords:
-        if coord_name in dims and variables[coord_name].dims != (coord_name,):
-            raise MergeError(
-                "coordinate %s shares a name with a dataset dimension, but is "
-                "not a 1D variable along that dimension. This is disallowed "
-                "by the xarray data model." % coord_name
-            )
-
-
 def merge_attrs(variable_attrs, combine_attrs):
     """Combine attributes from different variables according to combine_attrs"""
     if not variable_attrs:
@@ -601,7 +586,6 @@ def merge_core(
 
     coord_names, noncoord_names = determine_coords(coerced)
     if explicit_coords is not None:
-        assert_valid_explicit_coords(variables, dims, explicit_coords)
         coord_names.update(explicit_coords)
     for dim, size in dims.items():
         if dim in variables:
