@@ -1469,11 +1469,6 @@ def dot(*arrays, dims=None, **kwargs):
     subscripts = ",".join(subscripts_list)
     subscripts += "->..." + "".join(dim_map[d] for d in output_core_dims[0])
 
-    join = OPTIONS["arithmetic_join"]
-    # using "inner" emulates `(a * b).sum()` for all joins (except "exact")
-    if join != "exact":
-        join = "inner"
-
     # subscripts should be passed to np.einsum as arg, not as kwargs. We need
     # to construct a partial function for apply_ufunc to work.
     func = functools.partial(duck_array_ops.einsum, subscripts, **kwargs)
@@ -1482,7 +1477,6 @@ def dot(*arrays, dims=None, **kwargs):
         *arrays,
         input_core_dims=input_core_dims,
         output_core_dims=output_core_dims,
-        join=join,
         dask="allowed",
     )
     return result.transpose(*[d for d in all_dims if d in result.dims])
