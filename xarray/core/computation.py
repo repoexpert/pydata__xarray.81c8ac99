@@ -1348,9 +1348,9 @@ def dot(*arrays, dims=None, **kwargs):
     ----------
     arrays : DataArray or Variable
         Arrays to compute.
-    dims : ..., str or tuple of str, optional
-        Which dimensions to sum over. Ellipsis ('...') sums over all dimensions.
-        If not specified, then all the common dimensions are summed over.
+    dims : str or tuple of str, optional
+        Which dimensions to sum over. If not specified, then all the common
+        dimensions are summed over.
     **kwargs : dict
         Additional keyword arguments passed to numpy.einsum or
         dask.array.einsum
@@ -1410,15 +1410,6 @@ def dot(*arrays, dims=None, **kwargs):
            [ 93, 150, 207],
            [273, 446, 619]])
     Dimensions without coordinates: a, d
-
-    >>> xr.dot(da_a, da_b)
-    <xarray.DataArray (c: 2)>
-    array([110, 125])
-    Dimensions without coordinates: c
-
-    >>> xr.dot(da_a, da_b, dims=...)
-    <xarray.DataArray ()>
-    array(235)
     """
     from .dataarray import DataArray
     from .variable import Variable
@@ -1443,9 +1434,7 @@ def dot(*arrays, dims=None, **kwargs):
     einsum_axes = "abcdefghijklmnopqrstuvwxyz"
     dim_map = {d: einsum_axes[i] for i, d in enumerate(all_dims)}
 
-    if dims is ...:
-        dims = all_dims
-    elif dims is None:
+    if dims is None:
         # find dimensions that occur more than one times
         dim_counts = Counter()
         for arr in arrays:
