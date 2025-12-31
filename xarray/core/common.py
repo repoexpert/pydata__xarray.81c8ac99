@@ -1152,117 +1152,38 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
 
         return resampler
 
-    def where(self, cond, other=dtypes.NA, drop: bool = False):
-        """Filter elements from this object according to a condition.
+    def where(self, cond):
+        """Return an object of the same shape with all entries where cond is
+        True and all other entries masked.
 
-        This operation follows the normal broadcasting and alignment rules that
-        xarray uses for binary arithmetic.
+        This method is a wrapper around the numpy/dask array where method.
+        In contrast to `numpy.where`, it preserves xarray metadata.
 
         Parameters
         ----------
-        cond : DataArray, Dataset, or callable
-            Locations at which to preserve this object's values. dtype must be `bool`.
-            If a callable, it must expect this object as its only parameter.
-        other : scalar, DataArray or Dataset, optional
-            Value to use for locations in this object where ``cond`` is False.
-            By default, these locations filled with NA.
-        drop : bool, optional
-            If True, coordinate labels that only correspond to False values of
-            the condition are dropped from the result. Mutually exclusive with
-            ``other``.
+        cond : boolean DataArray or Dataset
 
         Returns
         -------
-        DataArray or Dataset
-            Same xarray type as caller, with dtype float64.
+        same type as caller
 
         Examples
         --------
 
-        >>> import numpy as np
-        >>> a = xr.DataArray(np.arange(25).reshape(5, 5), dims=("x", "y"))
-        >>> a
+        >>> a = xr.DataArray(np.arange(25).reshape(5, 5), dims=('x', 'y'),
+        ...                  coords={'x': np.arange(5), 'y': np.arange(5)})
+        >>> a.where(a > 10)
         <xarray.DataArray (x: 5, y: 5)>
-        array([[ 0,  1,  2,  3,  4],
-               [ 5,  6,  7,  8,  9],
-               [10, 11, 12, 13, 14],
-               [15, 16, 17, 18, 19],
-               [20, 21, 22, 23, 24]])
-        Dimensions without coordinates: x, y
-
-        >>> a.where(a.x + a.y < 4)
-        <xarray.DataArray (x: 5, y: 5)>
-        array([[ 0.,  1.,  2.,  3., nan],
-               [ 5.,  6.,  7., nan, nan],
-               [10., 11., nan, nan, nan],
-               [15., nan, nan, nan, nan],
-               [nan, nan, nan, nan, nan]])
-        Dimensions without coordinates: x, y
-
-        >>> a.where(a.x + a.y < 5, -1)
-        <xarray.DataArray (x: 5, y: 5)>
-        array([[ 0,  1,  2,  3,  4],
-               [ 5,  6,  7,  8, -1],
-               [10, 11, 12, -1, -1],
-               [15, 16, -1, -1, -1],
-               [20, -1, -1, -1, -1]])
-        Dimensions without coordinates: x, y
-
-        >>> a.where(a.x + a.y < 4, drop=True)
-        <xarray.DataArray (x: 4, y: 4)>
-        array([[ 0.,  1.,  2.,  3.],
-               [ 5.,  6.,  7., nan],
-               [10., 11., nan, nan],
-               [15., nan, nan, nan]])
-        Dimensions without coordinates: x, y
-
-        >>> a.where(lambda x: x.x + x.y < 4, drop=True)
-        <xarray.DataArray (x: 4, y: 4)>
-        array([[ 0.,  1.,  2.,  3.],
-               [ 5.,  6.,  7., nan],
-               [10., 11., nan, nan],
-               [15., nan, nan, nan]])
-        Dimensions without coordinates: x, y
-
-        See also
-        --------
-        numpy.where : corresponding numpy function
-        where : equivalent function
+        array([[ nan,  nan,  nan,  nan,  nan],
+               [ nan,  nan,  nan,  nan,  nan],
+               [ nan,  11.,  12.,  13.,  14.],
+               [ 15.,  16.,  17.,  18.,  19.],
+               [ 20.,  21.,  22.,  23.,  24.]])
+        Coordinates:
+          * y        (y) int64 0 1 2 3 4
+          * x        (x) int64 0 1 2 3 4
         """
-        from .alignment import align
-        from .dataarray import DataArray
-        from .dataset import Dataset
-
-        if callable(cond):
-            cond = cond(self)
-
-        if drop:
-            if other is not dtypes.NA:
-                raise ValueError("cannot set `other` if drop=True")
-
-            if not isinstance(cond, (Dataset, DataArray)):
-                raise TypeError(
-                    "cond argument is %r but must be a %r or %r"
-                    % (cond, Dataset, DataArray)
-                )
-
-            # align so we can use integer indexing
-            self, cond = align(self, cond)
-
-            # get cond with the minimal size needed for the Dataset
-            if isinstance(cond, Dataset):
-                clipcond = cond.to_array().any("variable")
-            else:
-                clipcond = cond
-
-            # clip the data corresponding to coordinate dims that are not used
-            nonzeros = zip(clipcond.dims, np.nonzero(clipcond.values))
-            indexers = {k: np.unique(v) for k, v in nonzeros}
-
-            self = self.isel(**indexers)
-            cond = cond.isel(**indexers)
-
-        return ops.where_method(self, cond, other)
+        return self._where(cond)
 
     def close(self: Any) -> None:
         """Close any files linked to this object"""

@@ -550,7 +550,7 @@ class DataArray(AbstractArray, DataWithCoords):
             into separate variables. If not provided, this array is converted
             into a Dataset of one variable.
         name : hashable, optional
-            Name to substitute for this array's name. Only valid if ``dim`` is
+            Name to substitute for this array's name. Only valid is ``dim`` is
             not provided.
         promote_attrs : bool, default: False
             Set to True to shallow copy attrs of DataArray to returned Dataset.
