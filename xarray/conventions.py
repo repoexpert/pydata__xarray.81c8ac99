@@ -90,7 +90,6 @@ def maybe_encode_nonstring_dtype(var, name=None):
                 if (
                     np.issubdtype(var.dtype, np.floating)
                     and "_FillValue" not in var.attrs
-                    and "missing_value" not in var.attrs
                 ):
                     warnings.warn(
                         "saving variable %s with floating "
