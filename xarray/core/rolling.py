@@ -1,5 +1,4 @@
 import functools
-import warnings
 from typing import Any, Callable, Dict
 
 import numpy as np
@@ -472,16 +471,6 @@ class DataArrayRolling(Rolling):
     def _numpy_or_bottleneck_reduce(
         self, array_agg_func, bottleneck_move_func, keep_attrs, **kwargs
     ):
-        if "dim" in kwargs:
-            warnings.warn(
-                f"Reductions are applied along the rolling dimension(s) "
-                f"'{self.dim}'. Passing the 'dim' kwarg to reduction "
-                f"operations has no effect.",
-                DeprecationWarning,
-                stacklevel=3,
-            )
-            del kwargs["dim"]
-
         if (
             bottleneck_move_func is not None
             and not is_duck_dask_array(self.obj.data)
