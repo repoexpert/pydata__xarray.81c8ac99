@@ -1,4 +1,3 @@
-import datetime
 import functools
 import warnings
 
@@ -205,32 +204,6 @@ def _unique_and_monotonic(group):
     else:
         index = safe_cast_to_index(group)
         return index.is_unique and index.is_monotonic
-
-
-def _apply_loffset(grouper, result):
-    """
-    (copied from pandas)
-    if loffset is set, offset the result index
-
-    This is NOT an idempotent routine, it will be applied
-    exactly once to the result.
-
-    Parameters
-    ----------
-    result : Series or DataFrame
-        the result of resample
-    """
-
-    needs_offset = (
-        isinstance(grouper.loffset, (pd.DateOffset, datetime.timedelta))
-        and isinstance(result.index, pd.DatetimeIndex)
-        and len(result.index) > 0
-    )
-
-    if needs_offset:
-        result.index = result.index + grouper.loffset
-
-    grouper.loffset = None
 
 
 class GroupBy(SupportsArithmetic):
@@ -442,7 +415,6 @@ class GroupBy(SupportsArithmetic):
             first_items = grouper.first_items(index)
         else:
             first_items = s.groupby(grouper).first()
-            _apply_loffset(grouper, first_items)
         full_index = first_items.index
         if first_items.isnull().any():
             first_items = first_items.dropna()

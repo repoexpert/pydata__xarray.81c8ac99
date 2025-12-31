@@ -991,7 +991,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         label: str = None,
         base: int = 0,
         keep_attrs: bool = None,
-        loffset=None,
         restore_coord_dims: bool = None,
         **indexer_kwargs: str,
     ):
@@ -1017,9 +1016,6 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             For frequencies that evenly subdivide 1 day, the "origin" of the
             aggregated intervals. For example, for "24H" frequency, base could
             range from 0 through 23.
-        loffset : timedelta or str, optional
-            Offset used to adjust the resampled time labels. Some pandas date
-            offset strings are supported.
         keep_attrs : bool, optional
             If True, the object's attributes (`attrs`) will be copied from
             the original object to the new one.  If False (default), the new
@@ -1133,10 +1129,10 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             if isinstance(self.indexes[dim_name], CFTimeIndex):
                 from .resample_cftime import CFTimeGrouper
 
-                grouper = CFTimeGrouper(freq, closed, label, base, loffset)
+                grouper = CFTimeGrouper(freq, closed, label, base)
             else:
                 grouper = pd.Grouper(
-                    freq=freq, closed=closed, label=label, base=base, loffset=loffset
+                    freq=freq, closed=closed, label=label, base=base
                 )
         group = DataArray(
             dim_coord, coords=dim_coord.coords, dims=dim_coord.dims, name=RESAMPLE_DIM
