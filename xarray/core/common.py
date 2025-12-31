@@ -813,7 +813,7 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             Set the labels at the center of the window.
         **window_kwargs : optional
             The keyword arguments form of ``dim``.
-            One of dim or window_kwargs must be provided.
+            One of dim or dim_kwarg must be provided.
 
         Returns
         -------
@@ -983,35 +983,20 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             keep_attrs=keep_attrs,
         )
 
-    def resample(
-        self,
-        indexer: Mapping[Hashable, str] = None,
-        skipna=None,
-        closed: str = None,
-        label: str = None,
-        base: int = 0,
-        keep_attrs: bool = None,
-        loffset=None,
-        restore_coord_dims: bool = None,
-        **indexer_kwargs: str,
-    ):
+    def resample(self, freq=None, dim=None, how=None, skipna=None,
+                 closed=None, label=None, base=0, keep_attrs=None, **indexer):
         """Returns a Resample object for performing resampling operations.
 
-        Handles both downsampling and upsampling. The resampled
-        dimension must be a datetime-like coordinate. If any intervals
-        contain no values from the original object, they will be given
-        the value ``NaN``.
+        Handles both downsampling and upsampling. If any intervals contain no
+        values from the original object, they will be given the value ``NaN``.
 
         Parameters
         ----------
-        indexer : {dim: freq}, optional
-            Mapping from the dimension name to resample frequency [1]_. The
-            dimension must be datetime-like.
         skipna : bool, optional
             Whether to skip missing values when aggregating in downsampling.
-        closed : {"left", "right"}, optional
+        closed : 'left' or 'right', optional
             Side of each interval to treat as closed.
-        label : {"left", "right"}, optional
+        label : 'left' or 'right', optional
             Side of each interval to use for labeling.
         base : int, optional
             For frequencies that evenly subdivide 1 day, the "origin" of the
@@ -1024,12 +1009,9 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
             If True, the object's attributes (`attrs`) will be copied from
             the original object to the new one.  If False (default), the new
             object will be returned without attributes.
-        restore_coord_dims : bool, optional
-            If True, also restore the dimension order of multi-dimensional
-            coordinates.
-        **indexer_kwargs : {dim: freq}
-            The keyword arguments form of ``indexer``.
-            One of indexer or indexer_kwargs must be provided.
+        **indexer : {dim: freq}
+            Dictionary with a key indicating the dimension name to resample
+            over and a value corresponding to the resampling frequency.
 
         Returns
         -------
@@ -1102,55 +1084,100 @@ class DataWithCoords(SupportsArithmetic, AttrAccessMixin):
         if keep_attrs is None:
             keep_attrs = _get_keep_attrs(default=False)
 
-        # note: the second argument (now 'skipna') use to be 'dim'
-        if (
-            (skipna is not None and not isinstance(skipna, bool))
-            or ("how" in indexer_kwargs and "how" not in self.dims)
-            or ("dim" in indexer_kwargs and "dim" not in self.dims)
-        ):
-            raise TypeError(
-                "resample() no longer supports the `how` or "
-                "`dim` arguments. Instead call methods on resample "
-                "objects, e.g., data.resample(time='1D').mean()"
-            )
+        if dim is not None:
+            if how is None:
+                how = 'mean'
+            return self._resample_immediately(freq, dim, how, skipna, closed,
+                                              label, base, keep_attrs)
 
-        indexer = either_dict_or_kwargs(indexer, indexer_kwargs, "resample")
+        if (how is not None) and indexer:
+            raise TypeError("If passing an 'indexer' then 'dim' "
+                            "and 'how' should not be used")
+
+        # More than one indexer is ambiguous, but we do in fact need one if
+        # "dim" was not provided, until the old API is fully deprecated
         if len(indexer) != 1:
-            raise ValueError("Resampling only supported along single dimensions.")
-        dim, freq = next(iter(indexer.items()))
+            raise ValueError(
+                "Resampling only supported along single dimensions."
+            )
+        dim, freq = indexer.popitem()
 
-        dim_name = dim
-        dim_coord = self[dim]
+        if isinstance(dim, str):
+            dim_name = dim
+            dim = self[dim]
+        else:
+            raise TypeError("Dimension name should be a string; "
+                            "was passed %r" % dim)
 
-        # TODO: remove once pandas=1.1 is the minimum required version
-        with warnings.catch_warnings():
-            warnings.filterwarnings(
-                "ignore",
-                r"'(base|loffset)' in .resample\(\) and in Grouper\(\) is deprecated.",
-                category=FutureWarning,
+        if isinstance(self.indexes[dim_name], CFTimeIndex):
+            raise NotImplementedError(
+                'Resample is currently not supported along a dimension '
+                'indexed by a CFTimeIndex.  For certain kinds of downsampling '
+                'it may be possible to work around this by converting your '
+                'time index to a DatetimeIndex using '
+                'CFTimeIndex.to_datetimeindex.  Use caution when doing this '
+                'however, because switching to a DatetimeIndex from a '
+                'CFTimeIndex with a non-standard calendar entails a change '
+                'in the calendar type, which could lead to subtle and silent '
+                'errors.'
             )
 
-            if isinstance(self.indexes[dim_name], CFTimeIndex):
-                from .resample_cftime import CFTimeGrouper
-
-                grouper = CFTimeGrouper(freq, closed, label, base, loffset)
-            else:
-                grouper = pd.Grouper(
-                    freq=freq, closed=closed, label=label, base=base, loffset=loffset
-                )
-        group = DataArray(
-            dim_coord, coords=dim_coord.coords, dims=dim_coord.dims, name=RESAMPLE_DIM
-        )
-        resampler = self._resample_cls(
-            self,
-            group=group,
-            dim=dim_name,
-            grouper=grouper,
-            resample_dim=RESAMPLE_DIM,
-            restore_coord_dims=restore_coord_dims,
-        )
+        group = DataArray(dim, [(dim.dims, dim)], name=RESAMPLE_DIM)
+        grouper = pd.Grouper(freq=freq, closed=closed, label=label, base=base)
+        resampler = self._resample_cls(self, group=group, dim=dim_name,
+                                       grouper=grouper,
+                                       resample_dim=RESAMPLE_DIM)
 
         return resampler
+
+    def _resample_immediately(self, freq, dim, how, skipna,
+                              closed, label, base, keep_attrs):
+        """Implement the original version of .resample() which immediately
+        executes the desired resampling operation. """
+        from .dataarray import DataArray
+        from ..coding.cftimeindex import CFTimeIndex
+
+        RESAMPLE_DIM = '__resample_dim__'
+
+        warnings.warn("\n.resample() has been modified to defer "
+                      "calculations. Instead of passing 'dim' and "
+                      "how=\"{how}\", instead consider using "
+                      ".resample({dim}=\"{freq}\").{how}('{dim}') ".format(
+                      dim=dim, freq=freq, how=how),
+                      FutureWarning, stacklevel=3)
+
+        if isinstance(self.indexes[dim], CFTimeIndex):
+            raise NotImplementedError(
+                'Resample is currently not supported along a dimension '
+                'indexed by a CFTimeIndex.  For certain kinds of downsampling '
+                'it may be possible to work around this by converting your '
+                'time index to a DatetimeIndex using '
+                'CFTimeIndex.to_datetimeindex.  Use caution when doing this '
+                'however, because switching to a DatetimeIndex from a '
+                'CFTimeIndex with a non-standard calendar entails a change '
+                'in the calendar type, which could lead to subtle and silent '
+                'errors.'
+            )
+
+        if isinstance(dim, str):
+            dim = self[dim]
+
+        group = DataArray(dim, [(dim.dims, dim)], name=RESAMPLE_DIM)
+        grouper = pd.Grouper(freq=freq, how=how, closed=closed, label=label,
+                             base=base)
+        gb = self._groupby_cls(self, group, grouper=grouper)
+        if isinstance(how, str):
+            f = getattr(gb, how)
+            if how in ['first', 'last']:
+                result = f(skipna=skipna, keep_attrs=keep_attrs)
+            elif how == 'count':
+                result = f(dim=dim.name, keep_attrs=keep_attrs)
+            else:
+                result = f(dim=dim.name, skipna=skipna, keep_attrs=keep_attrs)
+        else:
+            result = gb.reduce(how, dim=dim.name, keep_attrs=keep_attrs)
+        result = result.rename({RESAMPLE_DIM: dim.name})
+        return result
 
     def where(self, cond, other=dtypes.NA, drop: bool = False):
         """Filter elements from this object according to a condition.
