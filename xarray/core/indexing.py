@@ -54,21 +54,11 @@ def _expand_slice(slice_, size):
     return np.arange(*slice_.indices(size))
 
 
-def _sanitize_slice_element(x):
-    from .dataarray import DataArray
-    from .variable import Variable
-
-    if isinstance(x, (Variable, DataArray)):
-        x = x.values
-
-    if isinstance(x, np.ndarray):
-        if x.ndim != 0:
-            raise ValueError(
-                f"cannot use non-scalar arrays in a slice for xarray indexing: {x}"
-            )
-        x = x[()]
-
-    return x
+def _try_get_item(x):
+    try:
+        return x.item()
+    except AttributeError:
+        return x
 
 
 def _asarray_tuplesafe(values):
@@ -119,9 +109,9 @@ def convert_label_indexer(index, label, index_name="", method=None, tolerance=No
                 "cannot use ``method`` argument if any indexers are slice objects"
             )
         indexer = index.slice_indexer(
-            _sanitize_slice_element(label.start),
-            _sanitize_slice_element(label.stop),
-            _sanitize_slice_element(label.step),
+            _try_get_item(label.start),
+            _try_get_item(label.stop),
+            _try_get_item(label.step),
         )
         if not isinstance(indexer, slice):
             # unlike pandas, in xarray we never want to silently convert a
