@@ -3,7 +3,7 @@
 import contextlib
 import functools
 from datetime import datetime, timedelta
-from itertools import chain, zip_longest
+from itertools import zip_longest
 from typing import Hashable
 
 import numpy as np
@@ -425,17 +425,6 @@ def set_numpy_options(*args, **kwargs):
         np.set_printoptions(**original)
 
 
-def limit_lines(string: str, *, limit: int):
-    """
-    If the string is more lines than the limit,
-    this returns the middle lines replaced by an ellipsis
-    """
-    lines = string.splitlines()
-    if len(lines) > limit:
-        string = "\n".join(chain(lines[: limit // 2], ["..."], lines[-limit // 2 :]))
-    return string
-
-
 def short_numpy_repr(array):
     array = np.asarray(array)
 
@@ -459,7 +448,7 @@ def short_data_repr(array):
     if isinstance(array, np.ndarray):
         return short_numpy_repr(array)
     elif is_duck_array(internal_data):
-        return limit_lines(repr(array.data), limit=40)
+        return repr(array.data)
     elif array._in_memory or array.size < 1e5:
         return short_numpy_repr(array)
     else:
