@@ -24,9 +24,7 @@ def short_data_repr_html(array):
     internal_data = getattr(array, "variable", array)._data
     if hasattr(internal_data, "_repr_html_"):
         return internal_data._repr_html_()
-    else:
-        text = escape(short_data_repr(array))
-        return f"<pre>{text}</pre>"
+    return escape(short_data_repr(array))
 
 
 def format_dims(dims, coord_names):
@@ -129,7 +127,7 @@ def summarize_variable(name, var, is_index=False, dtype=None, preview=None):
         f"<label for='{data_id}' title='Show/Hide data repr'>"
         f"{data_icon}</label>"
         f"<div class='xr-var-attrs'>{attrs_ul}</div>"
-        f"<div class='xr-var-data'>{data_repr}</div>"
+        f"<pre class='xr-var-data'>{data_repr}</pre>"
     )
 
 
@@ -199,7 +197,7 @@ def array_section(obj):
         f"<input id='{data_id}' class='xr-array-in' type='checkbox' {collapsed}>"
         f"<label for='{data_id}' title='Show/hide data repr'>{data_icon}</label>"
         f"<div class='xr-array-preview xr-preview'><span>{preview}</span></div>"
-        f"<div class='xr-array-data'>{data_repr}</div>"
+        f"<pre class='xr-array-data'>{data_repr}</pre>"
         "</div>"
     )
 
