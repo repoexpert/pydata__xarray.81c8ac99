@@ -350,7 +350,7 @@ class GroupBy(SupportsArithmetic):
                 # TODO: sort instead of raising an error
                 raise ValueError("index must be monotonic for resampling")
             full_index, first_items = self._get_index_and_items(index, grouper)
-            sbins = first_items.values.astype(np.int64)
+            sbins = first_items.values
             group_indices = [slice(i, j) for i, j in zip(sbins[:-1], sbins[1:])] + [
                 slice(sbins[-1], None)
             ]
