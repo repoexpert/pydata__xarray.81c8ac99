@@ -227,7 +227,6 @@ def allclose_or_equiv(arr1, arr2, rtol=1e-5, atol=1e-8):
     """Like np.allclose, but also allows values to be NaN in both arrays"""
     arr1 = asarray(arr1)
     arr2 = asarray(arr2)
-
     lazy_equiv = lazy_array_equiv(arr1, arr2)
     if lazy_equiv is None:
         with warnings.catch_warnings():
