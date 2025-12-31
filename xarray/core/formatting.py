@@ -3,7 +3,7 @@
 import contextlib
 import functools
 from datetime import datetime, timedelta
-from itertools import chain, zip_longest
+from itertools import chain
 from typing import Hashable
 
 import numpy as np
@@ -39,14 +39,14 @@ def wrap_indent(text, start="", length=None):
     return start + indent.join(x for x in text.splitlines())
 
 
-def _get_indexer_at_least_n_items(shape, n_desired, from_end):
+def _get_indexer_at_least_n_items(shape, n_desired):
     assert 0 < n_desired <= np.prod(shape)
     cum_items = np.cumprod(shape[::-1])
     n_steps = np.argmax(cum_items >= n_desired)
     stop = int(np.ceil(float(n_desired) / np.r_[1, cum_items][n_steps]))
     indexer = (
-        ((-1 if from_end else 0),) * (len(shape) - 1 - n_steps)
-        + ((slice(-stop, None) if from_end else slice(stop)),)
+        (0,) * (len(shape) - 1 - n_steps)
+        + (slice(stop),)
         + (slice(None),) * n_steps
     )
     return indexer
@@ -66,24 +66,9 @@ def first_n_items(array, n_desired):
         return []
 
     if n_desired < array.size:
-        indexer = _get_indexer_at_least_n_items(array.shape, n_desired, from_end=False)
+        indexer = _get_indexer_at_least_n_items(array.shape, n_desired)
         array = array[indexer]
     return np.asarray(array).flat[:n_desired]
-
-
-def last_n_items(array, n_desired):
-    """Returns the last n_desired items of an array"""
-    # Unfortunately, we can't just do array.flat[-n_desired:] here because it
-    # might not be a numpy.ndarray. Moreover, access to elements of the array
-    # could be very expensive (e.g. if it's only available over DAP), so go out
-    # of our way to get them in a single call to __getitem__ using only slices.
-    if (n_desired == 0) or (array.size == 0):
-        return []
-
-    if n_desired < array.size:
-        indexer = _get_indexer_at_least_n_items(array.shape, n_desired, from_end=True)
-        array = array[indexer]
-    return np.asarray(array).flat[-n_desired:]
 
 
 def last_item(array):
@@ -170,43 +155,20 @@ def format_array_flat(array, max_width: int):
     array that will fit within max_width characters.
     """
     # every item will take up at least two characters, but we always want to
-    # print at least first and last items
-    max_possibly_relevant = min(
-        max(array.size, 1), max(int(np.ceil(max_width / 2.0)), 2)
-    )
-    relevant_front_items = format_items(
-        first_n_items(array, (max_possibly_relevant + 1) // 2)
-    )
-    relevant_back_items = format_items(last_n_items(array, max_possibly_relevant // 2))
-    # interleave relevant front and back items:
-    #     [a, b, c] and [y, z] -> [a, z, b, y, c]
-    relevant_items = sum(
-        zip_longest(relevant_front_items, reversed(relevant_back_items)), ()
-    )[:max_possibly_relevant]
+    # print at least one item
+    max_possibly_relevant = max(int(np.ceil(max_width / 2.0)), 1)
+    relevant_items = first_n_items(array, max_possibly_relevant)
+    pprint_items = format_items(relevant_items)
 
-    cum_len = np.cumsum([len(s) + 1 for s in relevant_items]) - 1
-    if (array.size > 2) and (
-        (max_possibly_relevant < array.size) or (cum_len > max_width).any()
-    ):
-        padding = " ... "
-        count = min(
-            array.size, max(np.argmax(cum_len + len(padding) - 1 > max_width), 2)
-        )
+    cum_len = np.cumsum([len(s) + 1 for s in pprint_items]) - 1
+    if max_possibly_relevant < array.size or (cum_len > max_width).any():
+        end_padding = " ..."
+        count = max(np.argmax((cum_len + len(end_padding)) > max_width), 1)
+        pprint_items = pprint_items[:count]
     else:
-        count = array.size
-        padding = "" if (count <= 1) else " "
+        end_padding = ""
 
-    num_front = (count + 1) // 2
-    num_back = count - num_front
-    # note that num_back is 0 <--> array.size is 0 or 1
-    #                         <--> relevant_back_items is []
-    pprint_str = "".join(
-        [
-            " ".join(relevant_front_items[:num_front]),
-            padding,
-            " ".join(relevant_back_items[-num_back:]),
-        ]
-    )
+    pprint_str = " ".join(pprint_items) + end_padding
 
     # As a final check, if it's still too long even with the limit in values,
     # replace the end with an ellipsis
