@@ -827,11 +827,9 @@ class DataArrayGroupBy(GroupBy, ImplementsArrayReduce):
         if isinstance(combined, type(self._obj)):
             # only restore dimension order for arrays
             combined = self._restore_dim_order(combined)
-        # assign coord when the applied function does not return that coord
-        if coord is not None and dim not in applied_example.dims:
+        if coord is not None:
             if shortcut:
-                coord_var = as_variable(coord)
-                combined._coords[coord.name] = coord_var
+                combined._coords[coord.name] = as_variable(coord, copy=True)
             else:
                 combined.coords[coord.name] = coord
         combined = self._maybe_restore_empty_groups(combined)

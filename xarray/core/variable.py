@@ -81,32 +81,14 @@ class MissingDimensionsError(ValueError):
     # TODO: move this to an xarray.exceptions module?
 
 
-def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
-    """Convert an object into a Variable.
+def as_variable(obj, name=None, copy=False):
+    """Convert an object into an Variable.
 
-    Parameters
-    ----------
-    obj : object
-        Object to convert into a Variable.
-
-        - If the object is already a Variable, return a shallow copy.
-        - Otherwise, if the object has 'dims' and 'data' attributes, convert
-          it into a new Variable.
-        - If all else fails, attempt to convert the object into a Variable by
-          unpacking it into the arguments for creating a new Variable.
-    name : str, optional
-        If provided:
-
-        - `obj` can be a 1D array, which is assumed to label coordinate values
-          along a dimension of this given name.
-        - Variables with name matching one of their dimensions are converted
-          into `IndexVariable` objects.
-
-    Returns
-    -------
-    var : Variable
-        The newly created variable.
-
+    - If the object is already an `Variable`, return a shallow copy.
+    - Otherwise, if the object has 'dims' and 'data' attributes, convert
+      it into a new `Variable`.
+    - If all else fails, attempt to convert the object into an `Variable` by
+      unpacking it into the arguments for `Variable.__init__`.
     """
     from .dataarray import DataArray
 
@@ -149,7 +131,7 @@ def as_variable(obj, name=None) -> "Union[Variable, IndexVariable]":
         )
 
     if name is not None and name in obj.dims:
-        # convert the Variable into an Index
+        # convert the into an Index
         if obj.ndim != 1:
             raise MissingDimensionsError(
                 "%r has more than 1-dimension and the same name as one of its "
